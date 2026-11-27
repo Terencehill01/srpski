@@ -1,0 +1,684 @@
+/* Srpski – Serbisch lernen. Vanilla JS, keine Abhängigkeiten. Läuft im Browser (PWA) und in der Android-App (APK). */
+"use strict";
+
+// ---------- Zustand ----------
+const STORE_KEY = "srpski_v1";
+const defaultState = { mods: {}, xp: 0, streak: 0, lastDay: null, gender: "m", rate: 0.85, laut: true, unlockAll: false };
+let S;
+try { S = Object.assign({}, defaultState, JSON.parse(localStorage.getItem(STORE_KEY) || "{}")); } catch (e) { S = Object.assign({}, defaultState); }
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
+function modState(id) { return S.mods[id] || (S.mods[id] = { best: 0, learned: false, spoken: 0, dialog: false }); }
+function dayKey(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+function touchStreak() {
+  const t = dayKey(new Date()); if (S.lastDay === t) return;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  S.streak = S.lastDay === dayKey(y) ? S.streak + 1 : 1; S.lastDay = t; save();
+}
+function addXP(n) { if (n > 0) { S.xp += n; touchStreak(); save(); } }
+
+// ---------- Hilfsfunktionen ----------
+const $app = () => document.getElementById("app");
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    const v = attrs[k];
+    if (k === "class") e.className = v;
+    else if (k === "html") e.innerHTML = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+const svg = html => h("span", { class: "svgwrap", html });
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+function item(arr, modId) { return { sr: arr[0], de: arr[1], f: arr[2] || null, note: arr[3] || null, mod: modId, pic: PIC[arr[0]] || null }; }
+function sr(it) { return S.gender === "f" && it.f ? it.f : it.sr; }
+function modItems(m) { return m.words.map(w => item(w, m.id)).concat(m.phrases.map(p => item(p, m.id))); }
+function allItemsUpTo(id) { return MODULES.filter(m => m.id <= id).flatMap(modItems); }
+const ALL = MODULES.flatMap(modItems);
+const me = () => S.gender === "f" ? "ti_f" : "ti_m";
+
+// ---------- Text-Normalisierung ----------
+const CYR = { а:"a",б:"b",в:"v",г:"g",д:"d",ђ:"đ",е:"e",ж:"ž",з:"z",и:"i",ј:"j",к:"k",л:"l",љ:"lj",м:"m",н:"n",њ:"nj",о:"o",п:"p",р:"r",с:"s",т:"t",ћ:"ć",у:"u",ф:"f",х:"h",ц:"c",ч:"č",џ:"dž",ш:"š" };
+function cyrToLat(s) { return s.toLowerCase().replace(/[а-яђјљњћџ]/g, c => CYR[c] ?? c); }
+// Für später (Kyrillisch-Modus): Lateinisch → Kyrillisch
+const LAT2 = { lj:"љ", nj:"њ", dž:"џ" }, LAT1 = { a:"а",b:"б",v:"в",g:"г",d:"д",đ:"ђ",e:"е",ž:"ж",z:"з",i:"и",j:"ј",k:"к",l:"л",m:"м",n:"н",o:"о",p:"п",r:"р",s:"с",t:"т",ć:"ћ",u:"у",f:"ф",h:"х",c:"ц",č:"ч",š:"ш" };
+function latToCyr(s) { let o = ""; for (let i = 0; i < s.length; i++) { const two = s.substr(i, 2).toLowerCase(); if (LAT2[two]) { o += s[i] === s[i].toUpperCase() ? LAT2[two].toUpperCase() : LAT2[two]; i++; continue; } const c = s[i], l = c.toLowerCase(); o += LAT1[l] ? (c !== l ? LAT1[l].toUpperCase() : LAT1[l]) : c; } return o; }
+window.latToCyr = latToCyr;
+
+const U = ["nula","jedan","dva","tri","četiri","pet","šest","sedam","osam","devet"];
+const T1 = ["deset","jedanaest","dvanaest","trinaest","četrnaest","petnaest","šesnaest","sedamnaest","osamnaest","devetnaest"];
+const T = ["","","dvadeset","trideset","četrdeset","pedeset","šezdeset","sedamdeset","osamdeset","devedeset"];
+const HU = ["","sto","dvesta","trista","četiristo","petsto","šeststo","sedamsto","osamsto","devetsto"];
+function num2sr(n) {
+  if (n < 10) return U[n]; if (n < 20) return T1[n - 10];
+  if (n < 100) return T[Math.floor(n / 10)] + (n % 10 ? " " + U[n % 10] : "");
+  if (n < 1000) return HU[Math.floor(n / 100)] + (n % 100 ? " " + num2sr(n % 100) : "");
+  if (n < 10000) { const k = Math.floor(n / 1000); const p = k === 1 ? "hiljadu" : (k < 5 ? (k === 2 ? "dve" : U[k]) + " hiljade" : U[k] + " hiljada"); return p + (n % 1000 ? " " + num2sr(n % 1000) : ""); }
+  return String(n);
+}
+function norm(s) {
+  return cyrToLat(s).replace(/\d+/g, d => " " + num2sr(parseInt(d, 10)) + " ")
+    .replace(/[.,!?;:¿¡"'„“”‚‘’()\-–—…]/g, " ").replace(/\s+/g, " ").trim();
+}
+function strip(s) { return norm(s).replace(/[čć]/g, "c").replace(/š/g, "s").replace(/ž/g, "z").replace(/đ/g, "dj"); }
+function lev(a, b) {
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return prev[n];
+}
+function sim(a, b) { a = strip(a); b = strip(b); const L = Math.max(a.length, b.length); return L ? 1 - lev(a, b) / L : 1; }
+const LAUT = { "č":"tsch","ć":"tch","š":"sch","ž":"zh","đ":"dj","c":"z","z":"s","s":"ß","v":"w","h":"ch" };
+function laut(s) {
+  let o = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i], l = c.toLowerCase();
+    if (l === "d" && (s[i + 1] || "").toLowerCase() === "ž") { o += c === l ? "dsch" : "Dsch"; i++; continue; }
+    const r = LAUT[l]; o += r ? (c !== l ? r[0].toUpperCase() + r.slice(1) : r) : c;
+  }
+  return o;
+}
+
+// ---------- Sprache: nativ (Android-App) oder Browser ----------
+const NATIVE = window.SrpskiNative || null;
+let voices = [];
+function loadVoices() { voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; }
+if (!NATIVE && window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function voiceFor(lang) {
+  const pref = lang === "sr" ? ["sr", "hr", "bs"] : ["de"];
+  for (const p of pref) { const v = voices.find(v => v.lang.toLowerCase().replace("_", "-").startsWith(p)); if (v) return v; }
+  return null;
+}
+// Aufgenommene Stimmen (audio/index.js, ElevenLabs): "f" = weiblich, "m" = männlich
+let CUR_VOICE = "f", audioEl = null;
+const voiceOf = charId => (CAST[charId] && CAST[charId].g) || "f";
+const myVoice = () => S.gender === "f" ? "f" : "m";
+function stopSpeech() {
+  if (audioEl) { try { audioEl.pause(); } catch (e) {} audioEl = null; }
+  if (NATIVE) { try { NATIVE.stop(); } catch (e) {} } else if (window.speechSynthesis) speechSynthesis.cancel();
+}
+function say(text, lang = "sr", slow = false, who) {
+  stopSpeech();
+  if (lang === "sr" && typeof AUDIO !== "undefined") {
+    const tag = who || CUR_VOICE, id = AUDIO[tag + "|" + text] || AUDIO[(tag === "f" ? "m" : "f") + "|" + text];
+    if (id) {
+      const a = new Audio("audio/" + id); audioEl = a;
+      a.preservesPitch = true;
+      a.playbackRate = slow ? 0.7 : Math.min(1.3, Math.max(0.6, S.rate / 0.85));
+      a.play().catch(() => { if (audioEl === a) ttsSay(text, lang, slow); });
+      return;
+    }
+  }
+  ttsSay(text, lang, slow);
+}
+function ttsSay(text, lang, slow) {
+  const rate = slow ? 0.55 : (lang === "sr" ? S.rate : 1);
+  if (NATIVE) { try { NATIVE.speak(text, lang, rate); } catch (e) {} return; }
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const v = voiceFor(lang);
+  // Serbische Stimmen lesen Kyrillisch am zuverlässigsten
+  const u = new SpeechSynthesisUtterance(v && v.lang.toLowerCase().startsWith("sr") ? latToCyr(text) : text);
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang === "sr" ? "sr-RS" : "de-DE";
+  u.rate = rate; speechSynthesis.speak(u);
+}
+function stopAudio() {
+  stopSpeech();
+  if (NATIVE) { try { NATIVE.cancelListen(); } catch (e) {} return; }
+  try { activeRec && activeRec.abort(); } catch (e) {}
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const canListen = !!(NATIVE || SR);
+let activeRec = null, nativeCb = null;
+window.__nativeSpeech = res => { const cb = nativeCb; nativeCb = null; cb && cb(res); };
+function recognize(lang = "sr-RS") {
+  return new Promise((resolve, reject) => {
+    if (NATIVE) {
+      stopSpeech();
+      nativeCb = r => r && r.ok ? resolve(r.alts || []) : reject((r && r.error) || "error");
+      try { NATIVE.listen(lang); } catch (e) { nativeCb = null; reject("unsupported"); }
+      return;
+    }
+    if (!SR) return reject("unsupported");
+    stopSpeech();
+    try { activeRec && activeRec.abort(); } catch (e) {}
+    const r = new SR(); activeRec = r;
+    r.lang = lang; r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
+    let done = false;
+    r.onresult = e => { done = true; resolve(Array.from(e.results[0]).map(a => a.transcript)); };
+    r.onerror = e => { done = true; reject(e.error || "error"); };
+    r.onend = () => { if (!done) reject("no-speech"); };
+    try { r.start(); } catch (e) { reject("busy"); }
+  });
+}
+const ERR = {
+  "unsupported": "Spracherkennung ist auf diesem Gerät nicht verfügbar.",
+  "not-allowed": "Mikrofon nicht erlaubt. Bitte die Mikrofon-Berechtigung für die App erlauben.",
+  "service-not-allowed": "Spracherkennung blockiert. Ist die Google-App installiert und aktiv?",
+  "no-speech": "Ich habe nichts gehört. Tippe aufs Mikrofon und sprich deutlich.",
+  "network": "Keine Internetverbindung – die Spracherkennung braucht Internet.",
+  "audio-capture": "Kein Mikrofon gefunden.",
+  "busy": "Mikrofon ist gerade beschäftigt – versuch es gleich nochmal.",
+  "language-not-supported": "Serbisch wird von der Spracherkennung auf diesem Gerät nicht unterstützt.",
+};
+
+// ---------- UI-Bausteine ----------
+const speakBtn = (text, cls = "", who) => h("button", { class: "snd " + cls, "aria-label": "Anhören", onclick: e => { e.stopPropagation(); say(text, "sr", false, who); } }, "🔊");
+const slowBtn = (text, who) => h("button", { class: "snd slow", "aria-label": "Langsam", onclick: e => { e.stopPropagation(); say(text, "sr", true, who); } }, "🐢");
+function speaker(charId, bubbleKids, mood = "talk") {
+  return h("div", { class: "speaker" }, h("div", { class: "spk-ava" }, svg(avatar(charId, 84, mood, false))), h("div", { class: "spk-bub" }, bubbleKids));
+}
+function wordDiff(target, spoken) {
+  const sw = strip(spoken).split(" ");
+  return h("div", { class: "diff" }, norm(target).split(" ").filter(Boolean).map(w => {
+    const s0 = strip(w), ok = sw.some(x => x === s0 || (s0.length > 3 && lev(x, s0) <= 1));
+    return h("span", { class: ok ? "ok" : "bad" }, w + " ");
+  }));
+}
+function micWidget(targets, onScore, opts = {}) {
+  const box = h("div", { class: "mic-box" });
+  const status = h("div", { class: "mic-status" }, opts.prompt || "Tippe & sprich");
+  const out = h("div", { class: "mic-out" });
+  const btn = h("button", { class: "mic", onclick: start, "aria-label": "Sprechen" }, h("span", null, "🎤"));
+  box.append(btn, status, out);
+  async function start() {
+    btn.classList.add("live"); status.textContent = "Ich höre zu …"; out.innerHTML = "";
+    try {
+      const alts = await recognize(opts.lang || "sr-RS");
+      let best = { s: -1, a: "", t: targets[0] };
+      for (const a of alts) for (const t of targets) { const s = sim(a, t); if (s > best.s) best = { s, a, t }; }
+      const heard = cyrToLat(best.a), s = best.s;
+      if (!opts.noDiff) status.textContent = s >= 0.8 ? "Sehr gut! 🎉" : s >= 0.6 ? "Fast! Nochmal?" : "Hör noch mal hin 👂";
+      else status.textContent = opts.prompt || "Tippe & sprich";
+      out.append(h("div", { class: "heard" }, "Erkannt: „" + heard + "“"));
+      if (!opts.noDiff) out.append(wordDiff(best.t, best.a));
+      onScore && onScore(s, heard);
+    } catch (err) {
+      status.textContent = ERR[err] || ("Fehler: " + err);
+      onScore && onScore(null, null, err);
+    } finally { btn.classList.remove("live"); }
+  }
+  return box;
+}
+function toast(msg) {
+  const t = h("div", { class: "toast" }, msg); document.body.append(t);
+  setTimeout(() => t.classList.add("show"), 10); setTimeout(() => { t.classList.remove("show"); setTimeout(() => t.remove(), 300); }, 2600);
+}
+
+// Lektion-Rahmen: oben ✕ + Fortschritt, unten Aktionsleiste mit Feedback
+function shell(backHash) {
+  const fill = h("div", { class: "lbar-fill" }), combo = h("div", { class: "combo" });
+  const body = h("div", { class: "lbody" }), foot = h("div", { class: "lfoot" });
+  const root = h("div", { class: "lesson" },
+    h("div", { class: "lhead" }, h("button", { class: "x", "aria-label": "Schließen", onclick: () => go(backHash) }, "✕"), h("div", { class: "lbar" }, fill), combo),
+    body, foot);
+  return {
+    root, body, foot,
+    prog(p) { fill.style.width = Math.max(4, p * 100) + "%"; },
+    combo(n) { combo.textContent = n >= 2 ? "🔥 " + n : ""; },
+    button(label, onclick, disabled) { foot.className = "lfoot"; foot.innerHTML = ""; const b = h("button", { class: "cta", onclick, disabled: disabled ? "" : null }, label); foot.append(b); return b; },
+    sheet(ok, title, detail, onNext, label = "WEITER") {
+      foot.className = "lfoot sheet " + (ok === true ? "good" : ok === false ? "bad" : "neutral");
+      foot.innerHTML = "";
+      foot.append(h("div", { class: "sheet-row" }, svg(mascot(58, ok === false ? "sad" : "cheer")),
+        h("div", { class: "sheet-txt" }, h("b", null, title), detail ? h("div", null, detail) : null)),
+        h("button", { class: "cta", onclick: onNext }, label));
+    },
+  };
+}
+const PRAISE = ["Super!", "Odlično! (Ausgezeichnet!)", "Bravo!", "Tako je! (Genau!)", "Sjajno! (Toll!)", "Perfektno!"];
+
+// ---------- Router ----------
+function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+window.addEventListener("hashchange", route);
+function route() {
+  stopAudio(); CUR_VOICE = "f";
+  const p = (location.hash.slice(2) || "").split("/");
+  const app = $app(); app.innerHTML = ""; window.scrollTo(0, 0);
+  document.body.classList.toggle("in-lesson", p[0] === "m" && !!p[2]);
+  if (p[0] === "m") {
+    const m = MODULES.find(x => x.id === +p[1]); if (!m) return go("#/");
+    CUR_VOICE = voiceOf(partnerOf(m.id));
+    const view = { learn: viewLearn, quiz: viewQuiz, speak: viewSpeak, dialog: viewDialog }[p[2]] || viewModule;
+    app.append(view(m));
+  } else if (p[0] === "free") app.append(viewFree());
+  else if (p[0] === "settings") app.append(viewSettings());
+  else app.append(viewHome());
+}
+function topbar(title) {
+  return h("header", { class: "top" }, h("button", { class: "back", "aria-label": "Zurück", onclick: () => go("#/") }, "←"), h("h1", null, title));
+}
+
+// ---------- Startseite mit Lernpfad ----------
+function unlocked(m) { return S.unlockAll || m.id <= 1 || (S.mods[m.id - 1] && S.mods[m.id - 1].best >= 70); }
+function steps(m) { return ["learn", "speak", m.dialog ? "dialog" : null, "quiz"].filter(Boolean); }
+function stepDone(m, s) { const st = S.mods[m.id] || {}; return s === "learn" ? !!st.learned : s === "speak" ? st.spoken > 0 : s === "dialog" ? !!st.dialog : st.best >= 70; }
+const STEP = { learn: ["📖", "Lernen"], speak: ["🎤", "Sprechen"], dialog: ["💬", "Dialog"], quiz: ["🏆", "Test"] };
+function stars(best) { return best >= 95 ? "★★★" : best >= 85 ? "★★☆" : best >= 70 ? "★☆☆" : "☆☆☆"; }
+
+function viewHome() {
+  const done = MODULES.filter(m => (S.mods[m.id] || {}).best >= 70).length;
+  const wrap = h("div", { class: "home" });
+  const hero = h("header", { class: "hero" },
+    svg(skyline()),
+    h("button", { class: "gear", onclick: () => go("#/settings"), "aria-label": "Einstellungen" }, "⚙️"),
+    h("div", { class: "hero-title" },
+      h("div", { class: "flags" }, svg(flag("rs", 46)), h("span", { class: "flag-arrow" }, "⇄"), svg(flag("de", 46))),
+      h("div", { class: "brand" }, "Srpski"),
+      h("div", { class: "brand-sub" }, "Serbisch-Deutsch Lern-App")),
+    h("div", { class: "hero-mascot" }, svg(mascot(82, "cheer"))));
+  wrap.append(hero,
+    h("div", { class: "chips" },
+      h("div", { class: "chip" }, "🔥 ", h("b", null, S.streak), h("span", null, " Tage")),
+      h("div", { class: "chip" }, "⭐ ", h("b", null, S.xp), h("span", null, " XP")),
+      h("div", { class: "chip" }, "🏆 ", h("b", null, done + "/" + MODULES.length))),
+    h("button", { class: "free-card", onclick: () => go("#/free") },
+      svg(avatar("ana", 52, "talk")),
+      h("span", null, h("b", null, "Freies Sprechen 🎙️"), h("small", null, "Sag etwas auf Serbisch oder Deutsch – die App übersetzt"))));
+
+  const path = h("div", { class: "path" });
+  let currentSet = false;
+  MODULES.forEach((m, ui) => {
+    const open = unlocked(m), st = S.mods[m.id] || {};
+    const unit = h("section", { class: "unit" + (open ? "" : " locked") });
+    unit.append(h("button", { class: "unit-head", onclick: () => open ? go("#/m/" + m.id) : toast("🔒 Schließe zuerst das vorherige Modul ab (Test mind. 70 %).") },
+      h("div", null, h("small", null, m.id === 0 ? "GRUNDLAGEN" : "MODUL " + m.id), h("b", null, m.icon + " " + m.title), h("span", null, m.sub)),
+      h("span", { class: "unit-book" }, open ? (st.best ? stars(st.best) : "📘") : "🔒")));
+    const nodes = h("div", { class: "nodes" });
+    const side = ui % 2 ? -1 : 1, offs = [0, 62, 88, 62];
+    let prevDone = true;
+    steps(m).forEach((s, si) => {
+      const d = stepDone(m, s), avail = open && (d || prevDone || S.unlockAll);
+      let cls = "node " + s + (d ? " done" : "") + (avail ? "" : " lock");
+      const isCur = avail && !d && !currentSet; if (isCur) { cls += " current"; currentSet = true; }
+      nodes.append(h("div", { class: "node-wrap", style: "transform:translateX(" + side * offs[si % 4] + "px)" },
+        isCur ? h("div", { class: "start-tag" }, "START") : null,
+        h("button", { class: cls, "aria-label": STEP[s][1], onclick: () => avail ? go("#/m/" + m.id + "/" + s) : toast(open ? "Mach zuerst den vorherigen Schritt 🙂" : "🔒 Noch gesperrt") },
+          h("span", null, d && s !== "quiz" ? "✓" : (avail ? STEP[s][0] : "🔒"))),
+        h("div", { class: "node-lbl" }, STEP[s][1])));
+      prevDone = d;
+    });
+    const deco = h("div", { class: "unit-deco " + (side > 0 ? "left" : "right") }, svg(avatar(partnerOf(m.id), 96, "happy", false)));
+    unit.append(h("div", { class: "unit-body" }, deco, nodes));
+    path.append(unit);
+  });
+  wrap.append(path, h("p", { class: "foot" }, "Kyrillische Schrift folgt in einem späteren Update. 🇷🇸", typeof AUDIO !== "undefined" ? h("br") : null, typeof AUDIO !== "undefined" ? "Stimmen: ElevenLabs" : null));
+  return wrap;
+}
+
+// ---------- Modul-Übersicht ----------
+function viewModule(m) {
+  const st = modState(m.id);
+  const wrap = h("div", null, topbar(m.icon + " " + m.title));
+  wrap.append(h("div", { class: "scene-wrap" }, svg(scene(m.id, S.gender))),
+    h("div", { class: "page" },
+      h("div", { class: "tip-row" }, svg(mascot(60, "happy")), h("div", { class: "tip", html: m.tip })),
+      h("div", { class: "acts" }, steps(m).map(s => h("button", { class: "act", onclick: () => go("#/m/" + m.id + "/" + s) },
+        h("span", { class: "act-ico" }, STEP[s][0]), h("b", null, STEP[s][1]),
+        h("small", null, s === "quiz" ? (st.best ? st.best + " %" : "mind. 70 %") : stepDone(m, s) ? "✓ erledigt" : "")))),
+      h("h2", { class: "sec" }, "Wörter & Sätze"),
+      h("div", { class: "vocab" }, modItems(m).map(it =>
+        h("div", { class: "vrow", onclick: () => say(sr(it)) },
+          h("span", { class: "vpic" }, it.pic || "💬"),
+          h("div", { class: "vtxt" }, h("b", null, sr(it)), S.laut ? h("small", { class: "laut" }, "[" + laut(sr(it)) + "]") : null, h("span", null, it.de + (it.note ? " · " + it.note : ""))),
+          speakBtn(sr(it)))))));
+  return wrap;
+}
+
+// ---------- Lernen ----------
+function picEl(p, cls = "") { return h("div", { class: "pic " + cls + (p && p.length <= 4 && /\d/.test(p) ? " num" : "") }, p); }
+function viewLearn(m) {
+  const items = modItems(m), who = partnerOf(m.id);
+  const L = shell("#/");
+  let i = 0;
+  function show() {
+    const it = items[i], t = sr(it);
+    L.prog(i / items.length); L.body.innerHTML = "";
+    L.body.append(h("div", { class: "l-title" }, i === 0 ? "Neue Wörter 🌟" : "Hör zu und sprich nach"),
+      h("div", { class: "learn-card" },
+        it.pic ? picEl(it.pic, "big") : null,
+        h("div", { class: "sr-big" }, t),
+        S.laut ? h("div", { class: "laut" }, "[" + laut(t) + "]") : null,
+        it.note ? h("div", { class: "note" }, it.note) : null,
+        h("div", { class: "de-big" }, it.de),
+        h("div", { class: "row center" }, speakBtn(t, "lg"), slowBtn(t))),
+      speaker(who, [h("span", null, "Sag mal: "), h("b", null, t)]),
+      micWidget([t], s => { if (s != null && s >= 0.8) addXP(2); }));
+    L.button(i < items.length - 1 ? "WEITER" : "FERTIG", () => {
+      if (i < items.length - 1) { i++; show(); }
+      else { modState(m.id).learned = true; addXP(10); finishScreen(L, m, { title: "Wörter gelernt!", lines: [items.length + " neue Wörter & Sätze", "+10 XP"] }); }
+    });
+    setTimeout(() => say(t), 300);
+  }
+  show();
+  return L.root;
+}
+
+// ---------- Sprechtraining ----------
+function viewSpeak(m) {
+  const items = shuffle(modItems(m)).slice(0, 8), who = partnerOf(m.id), hide = m.level >= 8;
+  const L = shell("#/");
+  let i = 0, good = 0, streak = 0;
+  function show() {
+    if (i >= items.length) {
+      modState(m.id).spoken++; addXP(good * 3); save();
+      return finishScreen(L, m, { title: good >= items.length * 0.7 ? "Toll gesprochen!" : "Weiter üben!", lines: [good + " von " + items.length + " richtig ausgesprochen", "+" + good * 3 + " XP"] });
+    }
+    const it = items[i], t = sr(it);
+    L.prog(i / items.length); L.combo(streak); L.body.innerHTML = "";
+    const txt = h("b", { class: hide ? "hidden-txt" : "" }, t);
+    let counted = false;
+    L.body.append(h("div", { class: "l-title" }, hide ? "Sag es auf Serbisch" : "Sprich nach"),
+      speaker(who, [h("div", null, it.pic ? it.pic + " " : "", it.de), h("div", { class: "bub-sr" }, txt, " ", speakBtn(t, "sm"))]),
+      hide ? h("button", { class: "link", onclick: e => { txt.classList.remove("hidden-txt"); e.target.remove(); } }, "💡 Lösung zeigen") : null,
+      micWidget([t], s => {
+        if (s == null || counted) return;
+        if (s >= 0.8) { counted = true; good++; streak++; L.combo(streak); L.sheet(true, pick(PRAISE), t, next); }
+        else if (s < 0.6) streak = 0;
+      }));
+    L.button("ÜBERSPRINGEN", next);
+    if (!hide) setTimeout(() => say(t), 300);
+  }
+  function next() { i++; show(); }
+  show();
+  return L.root;
+}
+
+// ---------- Dialog ----------
+function viewDialog(m) {
+  const d = m.dialog, lines = d.lines, who = partnerOf(m.id), showHint = m.level <= 5;
+  const L = shell("#/");
+  const chat = h("div", { class: "chat" });
+  L.body.append(h("div", { class: "scene-wrap small" }, svg(scene(m.id, S.gender))),
+    h("div", { class: "l-title" }, "💬 " + d.title),
+    h("p", { class: "small center" }, "Hör zu, was " + CAST[who].name + " sagt, und antworte auf Serbisch."), chat);
+  let i = 0;
+  const lineSr = l => S.gender === "f" && l[3] ? l[3] : l[1];
+  function bubble(l, mine) {
+    const t = lineSr(l);
+    chat.append(h("div", { class: "msg " + (mine ? "me" : "them") },
+      svg(avatar(mine ? me() : who, 44, "talk")),
+      h("div", { class: "msg-bub" }, h("small", null, mine ? "Du" : CAST[who].name), h("div", { class: "bub-sr" }, t, " ", speakBtn(t, "sm", mine ? myVoice() : undefined)), h("div", { class: "bub-de" }, l[2]))));
+    setTimeout(() => chat.lastChild.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+  }
+  function step() {
+    L.prog(i / lines.length);
+    if (i >= lines.length) {
+      modState(m.id).dialog = true; addXP(15);
+      return L.sheet(true, "Dialog geschafft! 🎉", "+15 XP", () => finishScreen(L, m, { title: "Gespräch gemeistert!", lines: ["Du hast dich wie im echten Leben unterhalten.", "+15 XP"] }));
+    }
+    const l = lines[i];
+    if (l[0] === "A") {
+      bubble(l, false); say(lineSr(l)); i++;
+      if (lines[i] && lines[i][0] === "A") L.button("WEITER", step); else setTimeout(step, 500);
+      return;
+    }
+    const t = lineSr(l);
+    const hint = h("div", { class: "sr-mid" + (showHint ? "" : " hidden-txt") }, t);
+    const cont = () => { bubble(l, true); i++; step(); };
+    L.foot.className = "lfoot tall"; L.foot.innerHTML = "";
+    L.foot.append(h("div", { class: "reply" },
+      h("div", { class: "q-label" }, "Deine Antwort auf Serbisch:"), h("div", { class: "de-mid" }, "„" + l[2] + "“"), hint,
+      h("div", { class: "row center" }, showHint ? null : h("button", { class: "pill", onclick: e => { hint.classList.remove("hidden-txt"); e.target.remove(); } }, "💡 Tipp"), speakBtn(t, "", myVoice()), slowBtn(t, myVoice())),
+      micWidget([t], s => { if (s != null && s >= 0.7) { addXP(3); setTimeout(cont, 800); } }),
+      h("button", { class: "link", onclick: cont }, "Überspringen →")));
+  }
+  step();
+  return L.root;
+}
+
+// ---------- Test ----------
+function buildQuiz(m) {
+  const own = modItems(m), pool = allItemsUpTo(m.id), L = m.level;
+  let plan;
+  if (m.id === 0) plan = ["listen", "pic", "speak", "listen", "match", "speak", "mcDS", "pic", "speak", "mcSD"];
+  else if (L <= 3) plan = ["pic", "mcSD", "listen", "match", "mcDS", "speak", "pic", "listen", "build", "speak"];
+  else if (L <= 7) plan = ["mcDS", "listen", "pic", "build", "speak", "type", "mcSD", "build", "speak", "listen", "type"];
+  else plan = ["type", "build", "speak", "listen", "pic", "build", "type", "speak", "mcDS", "build", "speak", "listen"];
+  const used = new Set();
+  const phrases = own.filter(it => sr(it).split(" ").length >= 3);
+  const words = own.filter(it => sr(it).split(" ").length <= 2);
+  const seenPic = new Set(), picWords = own.filter(it => it.pic && !seenPic.has(it.pic) && seenPic.add(it.pic));
+  const choose = list => { const fresh = list.filter(it => !used.has(it.sr)); const it = pick(fresh.length ? fresh : list); used.add(it.sr); return it; };
+  return plan.map(type => {
+    if (type === "build" && !phrases.length) type = "mcDS";
+    if (type === "pic" && picWords.length < 4) type = "mcSD";
+    if (type === "match") return { type, items: shuffle(words.length >= 4 ? words : own).slice(0, 4) };
+    if (type === "pic") { const it = choose(picWords); return { type, it, opts: shuffle([it].concat(shuffle(picWords.filter(x => x !== it)).slice(0, 3))) }; }
+    const src = type === "build" ? phrases : type === "type" ? (L <= 9 && words.length ? words : own) : own;
+    return { type, it: choose(src), pool };
+  });
+}
+function distractors(it, pool, key, n = 3) {
+  const others = shuffle(pool.filter(x => x.sr !== it.sr)), same = others.filter(x => x.mod === it.mod), out = [];
+  const own = key === "sr" ? sr(it) : it.de;
+  for (const x of same.concat(others)) { const v = key === "sr" ? sr(x) : x.de; if (!out.includes(v) && v !== own) out.push(v); if (out.length >= n) break; }
+  return out;
+}
+
+function viewQuiz(m) {
+  const qs = buildQuiz(m), who = partnerOf(m.id);
+  const L = shell("#/");
+  let i = 0, right = 0, counted = 0, streak = 0;
+  function result(ok, solution, extra) {
+    if (ok === true) { right++; counted++; streak++; } else if (ok === false) { counted++; streak = 0; }
+    L.combo(streak);
+    const t = ok === true ? pick(PRAISE) : ok === false ? "Leider falsch" : "Übersprungen";
+    const detail = [solution ? "Lösung: " + solution : null, extra].filter(Boolean).join(" · ");
+    L.sheet(ok, t, detail, () => { i++; show(); });
+  }
+  function show() {
+    if (i >= qs.length) return finish();
+    L.prog(i / qs.length); L.body.innerHTML = "";
+    const q = qs[i], area = h("div", { class: "qarea" });
+    L.body.append(area);
+    let selected = null;
+    const selectable = (btns, onCheck) => {
+      btns.forEach(b => b.addEventListener("click", () => { btns.forEach(x => x.classList.remove("sel")); b.classList.add("sel"); selected = b; check.disabled = false; }));
+      const check = L.button("PRÜFEN", () => { btns.forEach(x => x.disabled = true); onCheck(selected); }, true);
+    };
+
+    if (q.type === "mcSD" || q.type === "mcDS" || q.type === "listen") {
+      const t = sr(q.it), ans = q.type === "mcDS" ? t : q.it.de;
+      const opts = shuffle([ans].concat(distractors(q.it, q.pool, q.type === "mcDS" ? "sr" : "de")));
+      if (q.type === "listen") {
+        area.append(h("div", { class: "l-title" }, "Was hörst du? 👂"),
+          speaker(who, [h("button", { class: "snd lg", onclick: () => say(t) }, "🔊"), slowBtn(t)]));
+        setTimeout(() => say(t), 350);
+      } else if (q.type === "mcSD") {
+        area.append(h("div", { class: "l-title" }, "Was bedeutet das?"), speaker(who, [h("b", { class: "bub-sr" }, t), " ", speakBtn(t, "sm")]));
+        setTimeout(() => say(t), 350);
+      } else area.append(h("div", { class: "l-title" }, "Wie sagt man auf Serbisch?"), speaker(me(), [h("b", null, q.it.de)]));
+      const btns = opts.map(o => h("button", { class: "opt" }, o));
+      area.append(h("div", { class: "opts" }, btns));
+      selectable(btns, b => {
+        const ok = b.textContent === ans; b.classList.add(ok ? "right" : "wrong");
+        if (!ok) btns.forEach(x => { if (x.textContent === ans) x.classList.add("right"); });
+        say(t); result(ok, ok ? null : (q.type === "mcDS" ? ans : t + " = " + ans));
+      });
+    }
+
+    else if (q.type === "pic") {
+      const t = sr(q.it);
+      area.append(h("div", { class: "l-title" }, "Welches Bild passt?"),
+        h("div", { class: "pic-q" }, h("b", null, t), speakBtn(t, "sm")));
+      const btns = q.opts.map(o => h("button", { class: "pic-opt", "data-k": o.sr }, picEl(o.pic), h("span", null, o.de)));
+      area.append(h("div", { class: "pic-grid" }, btns));
+      setTimeout(() => say(t), 350);
+      selectable(btns, b => {
+        const ok = b.dataset.k === q.it.sr; b.classList.add(ok ? "right" : "wrong");
+        btns.forEach(x => { if (x.dataset.k === q.it.sr) x.classList.add("right"); });
+        result(ok, ok ? null : t + " = " + q.it.de);
+      });
+    }
+
+    else if (q.type === "match") {
+      area.append(h("div", { class: "l-title" }, "Finde die Paare 🧩"));
+      let sel = null, errors = 0, solved = 0;
+      const colL = h("div"), colR = h("div");
+      shuffle(q.items).forEach(it => colL.append(h("button", { class: "opt", "data-k": it.sr, onclick: e => { say(sr(it)); colL.querySelectorAll(".opt").forEach(b => b.classList.remove("sel")); e.currentTarget.classList.add("sel"); sel = e.currentTarget; } }, sr(it))));
+      shuffle(q.items).forEach(it => colR.append(h("button", { class: "opt", onclick: e => {
+        if (!sel) return toast("Wähle zuerst ein serbisches Wort links.");
+        const b = e.currentTarget;
+        if (sel.dataset.k === it.sr) { sel.classList.replace("sel", "right"); b.classList.add("right"); sel.disabled = b.disabled = true; sel = null;
+          if (++solved === q.items.length) result(errors <= 1, null, errors ? errors + " Fehler" : "Alle Paare richtig!"); }
+        else { errors++; b.classList.add("wrong"); setTimeout(() => b.classList.remove("wrong"), 500); }
+      } }, (it.pic ? it.pic + " " : "") + it.de)));
+      area.append(h("div", { class: "match" }, colL, colR));
+      L.foot.className = "lfoot"; L.foot.innerHTML = "";
+    }
+
+    else if (q.type === "build") {
+      const target = sr(q.it), tok = s => s.replace(/[.,!?]/g, "").split(" ").filter(Boolean), tw = tok(target);
+      const lower = tw.map(x => x.toLowerCase());
+      const extra = shuffle(q.pool.flatMap(x => tok(sr(x))).filter(w => !lower.includes(w.toLowerCase()))).filter((w, k, a) => a.indexOf(w) === k).slice(0, 2);
+      const ans = h("div", { class: "build-ans" }), bank = h("div", { class: "bank" });
+      shuffle(tw.concat(extra)).forEach(w => { const b = h("button", { class: "tile", onclick: () => {
+        (b.parentNode === bank ? ans : bank).append(b); check.disabled = !ans.children.length;
+      } }, w); bank.append(b); });
+      area.append(h("div", { class: "l-title" }, "Übersetze den Satz"), speaker(who, [h("b", null, q.it.de)]), ans, bank);
+      const check = L.button("PRÜFEN", () => {
+        const said = Array.from(ans.children).map(b => b.textContent).join(" ");
+        const ok = strip(said) === strip(tw.join(" "));
+        area.querySelectorAll(".tile").forEach(b => b.disabled = true); say(target); result(ok, ok ? null : target);
+      }, true);
+    }
+
+    else if (q.type === "type") {
+      const target = sr(q.it);
+      const inp = h("input", { class: "inp", placeholder: "Auf Serbisch schreiben …", autocapitalize: "off", autocomplete: "off", spellcheck: "false" });
+      const keys = h("div", { class: "keys" }, ["č", "ć", "š", "ž", "đ", "dž"].map(c => h("button", { class: "key", onclick: () => { inp.value += c; inp.focus(); check.disabled = false; } }, c)));
+      area.append(h("div", { class: "l-title" }, "Schreib auf Serbisch ✍️"), speaker(who, [q.it.pic ? q.it.pic + " " : "", h("b", null, q.it.de)]), inp, keys);
+      const check = L.button("PRÜFEN", () => {
+        const v = inp.value.trim(); if (!v) return;
+        const exact = norm(v) === norm(target), loose = strip(v) === strip(target), close = sim(v, target) >= 0.88;
+        let extra = null;
+        if (!exact && loose) extra = "Achte auf č, ć, š, ž, đ.";
+        else if (!exact && close) extra = "Kleiner Tippfehler – zählt trotzdem.";
+        inp.disabled = true; keys.remove(); say(target); result(exact || loose || close, exact ? null : target, extra);
+      }, true);
+      inp.addEventListener("input", () => check.disabled = !inp.value.trim());
+      inp.addEventListener("keydown", e => { if (e.key === "Enter" && !check.disabled) check.click(); });
+    }
+
+    else if (q.type === "speak") {
+      const t = sr(q.it), hide = m.level >= 4;
+      const txt = h("b", { class: "bub-sr" + (hide ? " hidden-txt" : "") }, t);
+      let tries = 0, finished = false;
+      area.append(h("div", { class: "l-title" }, hide ? "Sag es auf Serbisch 🗣️" : "Sprich nach 🗣️"),
+        speaker(who, [h("div", null, q.it.de), txt, hide ? null : h("span", null, " ", speakBtn(t, "sm"))]),
+        hide ? h("button", { class: "link", onclick: e => { txt.classList.remove("hidden-txt"); e.target.remove(); } }, "💡 Tipp anzeigen") : null,
+        micWidget([t], s => {
+          if (finished || s == null) return; tries++;
+          if (s >= 0.75) { finished = true; result(true, null, "„" + t + "“"); }
+          else if (tries >= 3) { finished = true; result(false, t); }
+        }));
+      if (!hide) setTimeout(() => say(t), 350);
+      L.button(canListen ? "JETZT NICHT SPRECHEN" : "ÜBERSPRINGEN (KEIN MIKROFON)", () => { if (!finished) { finished = true; result(null); } });
+      L.foot.querySelector(".cta").classList.add("ghost");
+    }
+  }
+  function finish() {
+    const pct = counted ? Math.round(right / counted * 100) : 0;
+    const st = modState(m.id), wasBest = st.best;
+    st.best = Math.max(st.best, pct); addXP(right * 10); save();
+    const passed = pct >= 70, nextMod = MODULES.find(x => x.id === m.id + 1);
+    finishScreen(L, m, {
+      title: passed ? "Modul bestanden! 🏆" : "Fast geschafft!", pct, passed,
+      lines: [right + " von " + counted + " richtig · +" + right * 10 + " XP",
+        passed ? (nextMod && wasBest < 70 ? "„" + nextMod.title + "“ ist jetzt freigeschaltet!" : "Bravo!") : "Du brauchst 70 %. Wiederhole die Wörter und versuch es nochmal."],
+      retry: true, next: passed && nextMod ? nextMod : null,
+    });
+  }
+  show();
+  return L.root;
+}
+
+function finishScreen(L, m, o) {
+  L.prog(1); L.combo(0); L.body.innerHTML = "";
+  L.body.append(h("div", { class: "finish" },
+    svg(mascot(150, o.passed === false ? "happy" : "cheer")),
+    h("h2", null, o.title),
+    o.pct != null ? h("div", { class: "fin-tiles" },
+      h("div", { class: "fin-tile y" }, h("small", null, "ERGEBNIS"), h("b", null, o.pct + " %")),
+      h("div", { class: "fin-tile b" }, h("small", null, "STERNE"), h("b", null, stars(o.pct)))) : null,
+    o.lines.map(l => h("p", null, l)),
+    o.retry ? h("button", { class: "link", onclick: () => route() }, "↻ Nochmal versuchen") : null));
+  if (o.passed !== false) L.body.append(h("div", { class: "confetti" }, Array.from({ length: 18 }, (_, k) => h("i", { style: `left:${k * 5.5}%;animation-delay:${(k % 6) * 0.15}s;background:${["#D63D45", "#1D5AA6", "#F2B705", "#8CC4EE"][k % 4]}` }))));
+  L.button(o.next ? "NÄCHSTES MODUL →" : "WEITER", () => go(o.next ? "#/m/" + o.next.id : "#/"));
+}
+
+// ---------- Freies Sprechen ----------
+function bestMatches(text, key) {
+  const t = strip(text);
+  return ALL.map(it => {
+    const v = key === "sr" ? sr(it) : it.de;
+    let s = Math.max(...v.split("/").map(p => sim(text, p.replace(/\(.*?\)/g, ""))));
+    if (t.length > 2 && strip(v).includes(t)) s = Math.max(s, 0.6 + 0.4 * t.length / strip(v).length);
+    return { it, s };
+  }).sort((a, b) => b.s - a.s).slice(0, 4);
+}
+function viewFree() {
+  const wrap = h("div", null, topbar("🎙️ Freies Sprechen"));
+  const res = h("div", { class: "free-res" });
+  const show = (heard, key) => {
+    res.innerHTML = "";
+    const m = bestMatches(heard, key), hit = m[0].s >= 0.55;
+    res.append(h("div", { class: "heard" }, "Erkannt: „" + heard + "“"));
+    if (hit) {
+      const it = m[0].it;
+      res.append(h("div", { class: "learn-card hit" }, it.pic ? picEl(it.pic, "big") : null,
+        h("div", { class: "sr-big" }, sr(it)), S.laut ? h("div", { class: "laut" }, "[" + laut(sr(it)) + "]") : null,
+        h("div", { class: "de-big" }, it.de), h("div", { class: "row center" }, speakBtn(sr(it), "lg"), slowBtn(sr(it))),
+        h("small", null, "aus: " + MODULES[it.mod].title)));
+      say(sr(it));
+    } else res.append(h("p", null, "Diesen Satz kenne ich noch nicht genau. Meintest du:"));
+    res.append(h("div", { class: "vocab" }, m.slice(hit ? 1 : 0).map(x =>
+      h("div", { class: "vrow", onclick: () => say(sr(x.it)) }, h("span", { class: "vpic" }, x.it.pic || "💬"), h("div", { class: "vtxt" }, h("b", null, sr(x.it)), h("span", null, x.it.de)), speakBtn(sr(x.it))))));
+  };
+  const mk = (lang, key, label) => micWidget([""], (s, heard) => { if (heard) show(heard, key); }, { lang, noDiff: true, prompt: label });
+  const inp = h("input", { class: "inp", placeholder: "… oder hier tippen (Serbisch oder Deutsch)" });
+  inp.addEventListener("input", () => {
+    const v = inp.value.trim(); if (v.length < 2) { res.innerHTML = ""; return; }
+    const a = bestMatches(v, "sr"), b = bestMatches(v, "de"); show(v, a[0].s >= b[0].s ? "sr" : "de");
+  });
+  wrap.append(h("div", { class: "page" },
+    h("div", { class: "tip-row" }, svg(mascot(60, "happy")), h("div", { class: "tip" }, "Sprich Serbisch – du siehst, was es bedeutet. Oder sprich Deutsch – ich zeige dir, wie man es auf Serbisch sagt.")),
+    h("div", { class: "two" },
+      h("div", { class: "card center" }, h("b", null, "🇷🇸 Serbisch"), mk("sr-RS", "sr", "Tippe & sprich")),
+      h("div", { class: "card center" }, h("b", null, "🇩🇪 Deutsch"), mk("de-DE", "de", "Tippe & sprich"))),
+    inp, res));
+  return wrap;
+}
+
+// ---------- Einstellungen ----------
+function viewSettings() {
+  const wrap = h("div", null, topbar("⚙️ Einstellungen"));
+  const avaBox = h("div", { class: "row center" }, svg(avatar(me(), 72)));
+  const radio = (val, label) => h("label", { class: "radio" }, h("input", { type: "radio", name: "g", checked: S.gender === val ? "" : null, onchange: () => { S.gender = val; save(); avaBox.innerHTML = ""; avaBox.append(svg(avatar(me(), 72))); } }), label);
+  const recTxt = typeof AUDIO !== "undefined" ? "🎙️ Natürliche Sprachaufnahmen aktiv (Stimmen: ElevenLabs). Die Gerätestimme wird nur als Ersatz benutzt." : null;
+  const voiceTxt = NATIVE ? (NATIVE.voiceInfo ? NATIVE.voiceInfo() : "") : (voiceFor("sr") ? "Stimme: " + voiceFor("sr").name : "Keine serbische Stimme gefunden.");
+  wrap.append(h("div", { class: "page" },
+    h("div", { class: "card" }, h("b", null, "Ich bin …"), avaBox, h("p", { class: "small" }, "Manche serbische Wörter ändern sich je nach Geschlecht (bio/bila)."),
+      radio("m", "ein Mann (bio sam, hteo bih)"), radio("f", "eine Frau (bila sam, htela bih)")),
+    h("div", { class: "card" }, h("b", null, "Sprechtempo der Stimme"),
+      h("input", { type: "range", min: "0.5", max: "1.2", step: "0.05", value: S.rate, oninput: e => { S.rate = +e.target.value; save(); } }),
+      h("div", { class: "row" }, h("button", { class: "pill", onclick: () => say("Dobar dan! Kako ste? Hvala lepo.") }, "🔊 Stimme testen")),
+      recTxt ? h("p", { class: "small" }, h("b", null, recTxt)) : null,
+      h("p", { class: "small" }, voiceTxt),
+      h("p", { class: "small" }, "Tipp: Android-Einstellungen → System → Sprache → Sprachausgabe → Google → Sprachdaten installieren → Serbisch (sonst Kroatisch).")),
+    h("div", { class: "card" },
+      h("label", { class: "radio" }, h("input", { type: "checkbox", checked: S.laut ? "" : null, onchange: e => { S.laut = e.target.checked; save(); } }), "Aussprachehilfe in deutscher Lautschrift"),
+      h("label", { class: "radio" }, h("input", { type: "checkbox", checked: S.unlockAll ? "" : null, onchange: e => { S.unlockAll = e.target.checked; save(); } }), "Alle Module freischalten")),
+    h("div", { class: "card" }, h("b", null, "Spracherkennung"), h("p", { class: "small" }, canListen ? "✅ Verfügbar (braucht Internet)." : "❌ Nicht verfügbar in diesem Browser.")),
+    h("button", { class: "cta danger", onclick: () => { if (confirm("Wirklich den ganzen Fortschritt löschen?")) { S = Object.assign({}, defaultState); save(); go("#/"); } } }, "Fortschritt zurücksetzen")));
+  return wrap;
+}
+
+// ---------- Start ----------
+route();
+if (!NATIVE && "serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
