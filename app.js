@@ -222,7 +222,7 @@ function shell(backHash) {
     prog(p) { fill.style.width = Math.max(4, p * 100) + "%"; },
     combo(n) { combo.textContent = n >= 2 ? "🔥 " + n : ""; },
     button(label, onclick, disabled) { foot.className = "lfoot"; foot.innerHTML = ""; const b = h("button", { class: "cta", onclick, disabled: disabled ? "" : null }, label); foot.append(b); return b; },
-    sheet(ok, title, detail, onNext, label = "WEITER") {
+    sheet(ok, title, detail, onNext, label = "Weiter") {
       foot.className = "lfoot sheet " + (ok === true ? "good" : ok === false ? "bad" : "neutral");
       foot.innerHTML = "";
       foot.append(h("div", { class: "sheet-row" }, svg(mascot(58, ok === false ? "sad" : "cheer")),
@@ -410,11 +410,11 @@ function viewHome() {
     h("div", { class: "next-top" }, svg(mascot(66, "cheer")), h("div", { class: "next-bub" }, h("b", null, greeting() + " "), say1)));
   if (nt) {
     card.append(
-      h("div", { class: "next-label" }, "DEIN NÄCHSTER SCHRITT"),
+      h("div", { class: "next-label" }, "Dein nächster Schritt"),
       h("div", { class: "next-mod" }, nt.m.icon + " " + (nt.m.id === 0 ? "Grundlagen" : "Modul " + nt.m.id) + " · " + nt.m.title, stepDots(nt.m)),
       h("div", { class: "next-title" }, STEP[nt.s][0] + " " + STEP[nt.s][1] + ": " + STEP_DESC[nt.s]),
       h("div", { class: "next-meta" }, "⏱ ca. " + stepMinutes(nt.m, nt.s) + " Minuten"),
-      h("button", { class: "cta big", onclick: () => go("#/m/" + nt.m.id + "/" + nt.s) }, anyProgress ? "WEITERMACHEN" : "JETZT STARTEN"));
+      h("button", { class: "cta big", onclick: () => go("#/m/" + nt.m.id + "/" + nt.s) }, anyProgress ? "Weitermachen" : "Jetzt starten"));
   } else {
     card.append(h("div", { class: "next-title" }, "🏆 Du hast alle Module geschafft – čestitamo! Wiederhole deine Lieblingsthemen oder übe die Dialoge."));
   }
@@ -437,7 +437,7 @@ function viewHome() {
     const open = unlocked(m), st = S.mods[m.id] || {};
     const unit = h("section", { class: "unit" + (open ? "" : " locked") });
     unit.append(h("button", { class: "unit-head", onclick: () => open ? go("#/m/" + m.id) : toast("🔒 Schließe zuerst das vorherige Modul ab (Test mind. 70 %).") },
-      h("div", null, h("small", null, m.id === 0 ? "GRUNDLAGEN" : "MODUL " + m.id), h("b", null, m.icon + " " + m.title), h("span", null, m.sub)),
+      h("div", null, h("small", null, m.id === 0 ? "Grundlagen" : "Modul " + m.id), h("b", null, m.icon + " " + m.title), h("span", null, m.sub)),
       h("span", { class: "unit-book" }, open ? (st.best ? stars(st.best) : "📘") : "🔒")));
     const nodes = h("div", { class: "nodes" });
     const side = ui % 2 ? -1 : 1, offs = [0, 62, 88, 62];
@@ -447,14 +447,16 @@ function viewHome() {
       let cls = "node " + s + (d ? " done" : "") + (avail ? "" : " lock");
       const isCur = avail && !d && !currentSet; if (isCur) { cls += " current"; currentSet = true; }
       nodes.append(h("div", { class: "node-wrap", style: "transform:translateX(" + side * offs[si % 4] + "px)" },
-        isCur ? h("div", { class: "start-tag" }, "START") : null,
+        isCur ? h("div", { class: "start-tag" }, "Start") : null,
         h("button", { class: cls, "aria-label": STEP[s][1], onclick: () => avail ? go("#/m/" + m.id + "/" + s) : toast(open ? "Mach zuerst den vorherigen Schritt 🙂" : "🔒 Noch gesperrt") },
           h("span", null, d && s !== "quiz" ? "✓" : (avail ? STEP[s][0] : "🔒"))),
         h("div", { class: "node-lbl" }, STEP[s][1])));
       prevDone = d;
     });
-    const deco = h("div", { class: "unit-deco " + (side > 0 ? "left" : "right") }, svg(avatar(partnerOf(m.id), 96, "happy", false)));
-    unit.append(h("div", { class: "unit-body" }, deco, nodes));
+    const deco = h("div", { class: "unit-deco " + (side > 0 ? "left" : "right") }, svg(avatar(partnerOf(m.id), 84, "happy", false)));
+    const lm = LANDMARKS[ui % LANDMARKS.length];
+    unit.append(h("div", { class: "unit-body" }, h("div", { class: "landmark", html: landmarkSvg(ui) }), deco, nodes,
+      h("div", { class: "landmark-cap" }, h("span", null, "📍 " + lm.name))));
     path.append(unit);
   });
   wrap.append(path, h("p", { class: "foot" }, "App entwickelt von Andreas Venohr · © " + new Date().getFullYear() + " · Alle Rechte vorbehalten.", h("br"), "Kyrillische Schrift folgt in einem späteren Update. 🇷🇸", typeof AUDIO !== "undefined" ? h("br") : null, typeof AUDIO !== "undefined" ? "Stimmen: ElevenLabs" : null));
@@ -499,7 +501,7 @@ function viewLearn(m) {
         h("div", { class: "row center" }, speakBtn(t, "lg"), slowBtn(t))),
       speaker(who, [h("span", null, "Sag mal: "), h("b", null, t)]),
       micWidget([t], s => { if (s != null && s >= 0.8) addXP(2); }));
-    L.button(i < items.length - 1 ? "WEITER" : "FERTIG", () => {
+    L.button(i < items.length - 1 ? "Weiter" : "Fertig", () => {
       if (i < items.length - 1) { i++; show(); }
       else { modState(m.id).learned = true; addXP(10); finishScreen(L, m, { title: "Wörter gelernt!", lines: [items.length + " neue Wörter & Sätze", "⭐ +10 Punkte"], next: nextAfter(m, "learn") }); }
     });
@@ -531,7 +533,7 @@ function viewSpeak(m) {
         if (s >= 0.8) { counted = true; good++; streak++; L.combo(streak); L.sheet(true, pick(PRAISE), t, next); }
         else if (s < 0.6) streak = 0;
       }));
-    L.button("ÜBERSPRINGEN", next);
+    L.button("Überspringen", next);
     if (!hide) setTimeout(() => say(t), 300);
   }
   function next() { i++; show(); }
@@ -565,7 +567,7 @@ function viewDialog(m) {
     const l = lines[i];
     if (l[0] === "A") {
       bubble(l, false); say(lineSr(l)); i++;
-      if (lines[i] && lines[i][0] === "A") L.button("WEITER", step); else setTimeout(step, 500);
+      if (lines[i] && lines[i][0] === "A") L.button("Weiter", step); else setTimeout(step, 500);
       return;
     }
     const t = lineSr(l);
@@ -630,7 +632,7 @@ function viewQuiz(m) {
     let selected = null;
     const selectable = (btns, onCheck) => {
       btns.forEach(b => b.addEventListener("click", () => { btns.forEach(x => x.classList.remove("sel")); b.classList.add("sel"); selected = b; check.disabled = false; }));
-      const check = L.button("PRÜFEN", () => { btns.forEach(x => x.disabled = true); onCheck(selected); }, true);
+      const check = L.button("Prüfen", () => { btns.forEach(x => x.disabled = true); onCheck(selected); }, true);
     };
 
     if (q.type === "mcSD" || q.type === "mcDS" || q.type === "listen") {
@@ -692,7 +694,7 @@ function viewQuiz(m) {
         (b.parentNode === bank ? ans : bank).append(b); check.disabled = !ans.children.length;
       } }, w); bank.append(b); });
       area.append(h("div", { class: "l-title" }, "Übersetze den Satz"), speaker(who, [h("b", null, q.it.de)]), ans, bank);
-      const check = L.button("PRÜFEN", () => {
+      const check = L.button("Prüfen", () => {
         const said = Array.from(ans.children).map(b => b.textContent).join(" ");
         const ok = strip(said) === strip(tw.join(" "));
         area.querySelectorAll(".tile").forEach(b => b.disabled = true); say(target); result(ok, ok ? null : target);
@@ -704,7 +706,7 @@ function viewQuiz(m) {
       const inp = h("input", { class: "inp", placeholder: "Auf Serbisch schreiben …", autocapitalize: "off", autocomplete: "off", spellcheck: "false" });
       const keys = h("div", { class: "keys" }, ["č", "ć", "š", "ž", "đ", "dž"].map(c => h("button", { class: "key", onclick: () => { inp.value += c; inp.focus(); check.disabled = false; } }, c)));
       area.append(h("div", { class: "l-title" }, "Schreib auf Serbisch ✍️"), speaker(who, [q.it.pic ? q.it.pic + " " : "", h("b", null, q.it.de)]), inp, keys);
-      const check = L.button("PRÜFEN", () => {
+      const check = L.button("Prüfen", () => {
         const v = inp.value.trim(); if (!v) return;
         const exact = norm(v) === norm(target), loose = strip(v) === strip(target), close = sim(v, target) >= 0.88;
         let extra = null;
@@ -729,7 +731,7 @@ function viewQuiz(m) {
           else if (tries >= 3) { finished = true; result(false, t); }
         }));
       if (!hide) setTimeout(() => say(t), 350);
-      L.button(canListen ? "JETZT NICHT SPRECHEN" : "ÜBERSPRINGEN (KEIN MIKROFON)", () => { if (!finished) { finished = true; result(null); } });
+      L.button(canListen ? "Jetzt nicht sprechen" : "Überspringen (kein Mikrofon)", () => { if (!finished) { finished = true; result(null); } });
       L.foot.querySelector(".cta").classList.add("ghost");
     }
   }
@@ -756,16 +758,16 @@ function finishScreen(L, m, o) {
     svg(mascot(150, o.passed === false ? "happy" : "cheer")),
     h("h2", null, o.title),
     o.pct != null ? h("div", { class: "fin-tiles" },
-      h("div", { class: "fin-tile y" }, h("small", null, "ERGEBNIS"), h("b", null, o.pct + " %")),
-      h("div", { class: "fin-tile b" }, h("small", null, "STERNE"), h("b", null, stars(o.pct)))) : null,
+      h("div", { class: "fin-tile y" }, h("small", null, "Ergebnis"), h("b", null, o.pct + " %")),
+      h("div", { class: "fin-tile b" }, h("small", null, "Sterne"), h("b", null, stars(o.pct)))) : null,
     o.lines.map(l => h("p", null, l)),
     h("div", { class: "fin-mod" }, (m.id === 0 ? "Grundlagen" : "Modul " + m.id) + " · " + m.title, stepDots(m)),
-    nx ? h("div", { class: "fin-next" }, h("small", null, "ALS NÄCHSTES"), h("b", null, STEP[nx.s][0] + " " + (nx.m.id !== m.id ? nx.m.icon + " " + nx.m.title + " – " : "") + STEP[nx.s][1]), h("span", null, STEP_DESC[nx.s] + " · ca. " + stepMinutes(nx.m, nx.s) + " Min.")) : null));
+    nx ? h("div", { class: "fin-next" }, h("small", null, "Als Nächstes"), h("b", null, STEP[nx.s][0] + " " + (nx.m.id !== m.id ? nx.m.icon + " " + nx.m.title + " – " : "") + STEP[nx.s][1]), h("span", null, STEP_DESC[nx.s] + " · ca. " + stepMinutes(nx.m, nx.s) + " Min.")) : null));
   if (o.passed !== false) L.body.append(h("div", { class: "confetti" }, Array.from({ length: 18 }, (_, k) => h("i", { style: `left:${k * 5.5}%;animation-delay:${(k % 6) * 0.15}s;background:${["#D63D45", "#1D5AA6", "#F2B705", "#8CC4EE"][k % 4]}` }))));
   if (o.passed === false) {
-    L.button("NOCHMAL VERSUCHEN", () => route());
+    L.button("Nochmal versuchen", () => route());
   } else {
-    L.button(nx ? "WEITER" : "ZUR ÜBERSICHT", () => go(nx ? "#/m/" + nx.m.id + "/" + nx.s : "#/"));
+    L.button(nx ? "Weiter" : "Zur Übersicht", () => go(nx ? "#/m/" + nx.m.id + "/" + nx.s : "#/"));
   }
   L.foot.append(h("button", { class: "link foot-link", onclick: () => go("#/") }, "Zur Übersicht"));
 }
