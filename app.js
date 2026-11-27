@@ -390,14 +390,14 @@ function stepDots(m) { return h("div", { class: "dots" }, steps(m).map(s => h("s
 
 function viewHome() {
   const wrap = h("div", { class: "home" });
-  wrap.append(h("header", { class: "hero" },
-    svg(skyline()),
-    h("button", { class: "gear", onclick: () => go("#/settings"), "aria-label": "Einstellungen" }, "⚙️"),
-    h("div", { class: "hero-title" },
-      h("div", { class: "flags" }, svg(flag("rs", 46)), h("span", { class: "flag-arrow" }, "⇄"), svg(flag("de", 46))),
+  // Kopfbereich: Titel ÜBER dem Belgrad-Bild, damit nichts im Bild verdeckt wird
+  wrap.append(h("header", { class: "hero2" },
+    h("div", { class: "hero-top" },
+      h("button", { class: "gear", onclick: () => go("#/settings"), "aria-label": "Einstellungen" }, "⚙️"),
+      h("div", { class: "flags" }, svg(flag("rs", 40)), h("span", { class: "flag-arrow" }, "⇄"), svg(flag("de", 40))),
       h("div", { class: "brand" }, "Pričaj srpski"),
-      h("div", { class: "brand-sub" }, "Sprich Serbisch"),
-      h("div", { class: "brand-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr"))));
+      h("div", { class: "brand-row" }, h("span", { class: "brand-sub" }, "Sprich Serbisch"), h("span", { class: "brand-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr"))),
+    h("img", { class: "hero-img", src: "images/belgrad-800.jpg", srcset: "images/belgrad-800.jpg 800w, images/belgrad.jpg 1400w", sizes: "(max-width: 640px) 100vw, 640px", alt: "Belgrad: Festung Kalemegdan mit Pobednik, Hram Svetog Save, Beograđanka und die Sava", width: "1400", height: "700" })));
 
   // Karte „Dein nächster Schritt“
   const nt = nextTask(), anyProgress = MODULES.some(m => steps(m).some(s => stepDone(m, s)));

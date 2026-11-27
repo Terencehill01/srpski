@@ -15,18 +15,24 @@ const LANDMARKS = [
   { name: "Tara · Banjska stena", draw: lmTara },
   { name: "Niška tvrđava", draw: lmNis },
 ];
-const LMC = { gold: "#E2B53B", copper: "#4E8F70", stone: "#E8DCC4", stoneD: "#C9B38D", roof: "#C1573F", green: "#6DBB6F", greenD: "#4E9E58", hill: "#A8D5A2", water: "#5FA8E0", waterD: "#3E86C4", sky: "#CFE6F7" };
+const LMC = { gold: "#E9B730", copper: "#1F7A6B", stone: "#EBD9B0", stoneD: "#D2B57E", roof: "#D9573A", green: "#79B84A", greenD: "#4F9A3C", hill: "#9CCB6A", water: "#3D9BE6", waterD: "#2A7FCC", sky: "#7FC8F5" };
 function lmCross(x, y, s = 1) {
   return `<g stroke="${LMC.gold}" stroke-width="${2.4 * s}" stroke-linecap="round"><path d="M${x} ${y} V${y + 20 * s}"/><path d="M${x - 3 * s} ${y + 4 * s} H${x + 3 * s}"/><path d="M${x - 6 * s} ${y + 8 * s} H${x + 6 * s}"/><path d="M${x - 4 * s} ${y + 16 * s} L${x + 4 * s} ${y + 13 * s}"/></g>`;
 }
 function lmDome(cx, by, r, col = LMC.copper) { return `<path d="M${cx - r} ${by} C${cx - r} ${by - r * 1.2} ${cx - r * .4} ${by - r * 1.6} ${cx} ${by - r * 1.75} C${cx + r * .4} ${by - r * 1.6} ${cx + r} ${by - r * 1.2} ${cx + r} ${by} Z" fill="${col}"/>`; }
 function lmWin(x, y, w, h, col = "#8FB3D9") { return `<path d="M${x} ${y + h} v-${h - w / 2} a${w / 2} ${w / 2} 0 0 1 ${w} 0 v${h - w / 2} z" fill="${col}"/>`; }
-function lmTree(x, y, s = 1, c = LMC.greenD) { return `<rect x="${x - 2 * s}" y="${y}" width="${4 * s}" height="${12 * s}" fill="#8A6A48"/><path d="M${x} ${y - 30 * s} L${x + 13 * s} ${y + 2 * s} H${x - 13 * s} Z" fill="${c}"/>`; }
-function lmBush(x, y, r = 12, c = LMC.green) { return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x + r * .9}" cy="${y + 3}" r="${r * .8}" fill="${c}"/>`; }
+function lmTree(x, y, s = 1, c = LMC.greenD) {
+  return `<rect x="${x - 2.5 * s}" y="${y - 6 * s}" width="${5 * s}" height="${18 * s}" fill="#7A5A3A"/><circle cx="${x}" cy="${y - 20 * s}" r="${17 * s}" fill="${c}"/><path d="M${x - 17 * s} ${y - 20 * s} a${17 * s} ${17 * s} 0 0 0 ${34 * s} 0 z" fill="#000" opacity=".12"/><circle cx="${x - 6 * s}" cy="${y - 27 * s}" r="${6 * s}" fill="#fff" opacity=".18"/>`;
+}
+function lmBush(x, y, r = 12, c = LMC.green) { return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x + r * .9}" cy="${y + 3}" r="${r * .8}" fill="${c}"/><path d="M${x - r} ${y} a${r} ${r} 0 0 0 ${2 * r} 0z" fill="#000" opacity=".1"/>`; }
 function lmHills(y = 300, c1 = LMC.hill, c2 = "#93C98C") {
   return `<path d="M0 ${y} Q90 ${y - 50} 180 ${y - 10} T360 ${y - 20} V380 H0 Z" fill="${c1}"/><path d="M0 ${y + 30} Q120 ${y} 240 ${y + 25} T360 ${y + 20} V380 H0 Z" fill="${c2}"/>`;
 }
-function lmSun(x = 300, y = 60) { return `<circle cx="${x}" cy="${y}" r="26" fill="#FFD66B"/>`; }
+function lmSun(x = 300, y = 60) {
+  const rays = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return `<path d="M${(x + Math.cos(a) * 34).toFixed(1)} ${(y + Math.sin(a) * 34).toFixed(1)} L${(x + Math.cos(a) * 46).toFixed(1)} ${(y + Math.sin(a) * 46).toFixed(1)}"/>`; }).join("");
+  return `<g stroke="#FFD34A" stroke-width="5" stroke-linecap="round">${rays}</g><circle cx="${x}" cy="${y}" r="26" fill="#FFCF3A"/><circle cx="${x - 7}" cy="${y - 7}" r="11" fill="#FFE07A" opacity=".7"/>`;
+}
+function lmCloud(x, y, s = 1) { return `<g fill="#FFF8EA"><ellipse cx="${x}" cy="${y}" rx="${34 * s}" ry="${12 * s}"/><circle cx="${x - 12 * s}" cy="${y - 8 * s}" r="${13 * s}"/><circle cx="${x + 9 * s}" cy="${y - 12 * s}" r="${16 * s}"/></g>`; }
 
 function lmPetrovaradin() {
   return `${lmSun(70, 70)}
@@ -140,5 +146,10 @@ function lmNis() {
 }
 function landmarkSvg(i) {
   const lm = LANDMARKS[i % LANDMARKS.length];
-  return `<svg viewBox="0 0 360 380" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${lm.draw()}</svg>`;
+  const clouds = [[60, 120, .9], [250, 40, .8], [150, 90, .6]].map(([x, y, sc]) => lmCloud(x + (i * 37) % 60, y, sc)).join("");
+  return `<svg viewBox="0 0 360 380" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs><linearGradient id="lmsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FBEF5"/><stop offset="1" stop-color="#CDEBFB"/></linearGradient>
+  <filter id="lmgrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .35  0 0 0 0 .28  0 0 0 0 .2  0 0 0 .55 0"/></filter></defs>
+  <rect width="360" height="380" fill="url(#lmsky)"/>${clouds}${lm.draw()}
+  <rect width="360" height="380" filter="url(#lmgrain)" opacity=".35"/></svg>`;
 }

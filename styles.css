@@ -107,7 +107,7 @@ a.link-cta { text-decoration: none; text-align: center; line-height: 32px; }
 .unit-book { flex: none; font-size: 17px; background: rgba(255,255,255,.18); border-radius: 12px; padding: 4px 10px; color: #FFD34D; }
 .unit.locked .unit-head { background: #A6AFBC; box-shadow: 0 4px 0 #8C95A2; }
 .unit-body { position: relative; padding: 46px 0 8px; border-radius: var(--r-lg); overflow: hidden; }
-.landmark { position: absolute; inset: 6px 0 0; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; opacity: .3; }
+.landmark { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; opacity: .3; }
 .landmark svg { width: 100%; height: 100%; }
 @media (prefers-color-scheme: dark) { .landmark { opacity: .18; } }
 .unit.locked .landmark { filter: grayscale(.8); opacity: .18; }
@@ -291,3 +291,17 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 .legal h3 { margin: 16px 0 4px; font-size: var(--fs-md); color: var(--text); }
 .legal ul { margin: 6px 0; padding-left: 20px; }
 .legal p { margin: 6px 0; }
+
+/* ---------- Kopfbereich mit Belgrad-Bild (Titel über dem Bild, nichts wird verdeckt) ---------- */
+.hero2 { background: #4FBEF5; border-radius: 0 0 28px 28px; overflow: hidden; }
+.hero-top { position: relative; padding: 14px 18px 10px; padding-top: max(14px, calc(env(safe-area-inset-top) + 8px)); color: #12305C; }
+.hero2 .gear { top: max(12px, calc(env(safe-area-inset-top) + 6px)); }
+.hero2 .flags { margin-bottom: 4px; }
+.hero2 .flag-arrow { color: #12305C; }
+.hero2 .brand { color: #12305C; }
+.brand-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.hero2 .brand-sub { color: #12305C; }
+.hero2 .brand-copy { color: #1E4677; margin: 0; }
+.hero-img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; }
+@media (prefers-color-scheme: dark) { .hero2 .brand, .hero2 .brand-sub, .hero2 .flag-arrow { color: #12305C; } }
+.hero2 + .next-card { margin-top: 14px; }
