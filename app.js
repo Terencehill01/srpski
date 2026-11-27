@@ -157,7 +157,7 @@ function recognize(lang = "sr-RS") {
 }
 const ERR = {
   "unsupported": "Spracherkennung ist auf diesem Gerät nicht verfügbar.",
-  "not-allowed": "Mikrofon nicht erlaubt. Bitte die Mikrofon-Berechtigung für die App erlauben.",
+  "not-allowed": "Mikrofon nicht erlaubt. Du kannst es in den Einstellungen deines Geräts freigeben: Apps → Srpski → Berechtigungen → Mikrofon.",
   "service-not-allowed": "Spracherkennung blockiert. Ist die Google-App installiert und aktiv?",
   "no-speech": "Ich habe nichts gehört. Tippe aufs Mikrofon und sprich deutlich.",
   "network": "Keine Internetverbindung – die Spracherkennung braucht Internet.",
@@ -186,6 +186,7 @@ function micWidget(targets, onScore, opts = {}) {
   const btn = h("button", { class: "mic", onclick: start, "aria-label": "Sprechen" }, h("span", null, "🎤"));
   box.append(btn, status, out);
   async function start() {
+    if (!(await micConsent())) { status.textContent = "Mikrofon nicht freigegeben – du kannst die Übung überspringen."; return; }
     btn.classList.add("live"); status.textContent = "Ich höre zu …"; out.innerHTML = "";
     try {
       const alts = await recognize(opts.lang || "sr-RS");
@@ -232,13 +233,122 @@ function shell(backHash) {
 }
 const PRAISE = ["Super!", "Odlično! (Ausgezeichnet!)", "Bravo!", "Tako je! (Genau!)", "Sjajno! (Toll!)", "Perfektno!"];
 
+// ---------- Start-Prüfung (Internet + Fernsperre) ----------
+const APP_BUILD = 5; // wird beim APK-Build automatisch durch den Versionscode ersetzt
+// Web-Version: Datei vom eigenen Server; Android-App (file://): von der GitHub-Seite
+const CONFIG_URL = location.protocol.startsWith("http") ? new URL("config.json", location.href).href : "https://terencehill01.github.io/srpski/config.json";
+let APP_READY = false, lastCheck = 0;
+async function fetchConfig() {
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 9000);
+  try {
+    const r = await fetch(CONFIG_URL + "?t=" + Date.now(), { cache: "no-store", signal: ctrl.signal });
+    if (!r.ok) throw new Error("http " + r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+function gateScreen(kind, cfg = {}) {
+  const app = $app(); app.innerHTML = ""; document.body.classList.remove("in-lesson");
+  const msg = o => (o && (o.de || o.en)) || "";
+  const v = {
+    connect: ["happy", "Verbinde …", "Srpski prüft kurz die Internetverbindung.", null],
+    offline: ["sad", "Keine Internetverbindung", "Zum Starten braucht Srpski eine Internetverbindung. Bitte schalte WLAN oder mobile Daten ein. Danach kannst du auch offline weiterlernen.", "Erneut versuchen"],
+    locked: ["sad", "App vorübergehend gesperrt", msg(cfg.nachricht) || "Srpski ist im Moment nicht verfügbar. Bitte versuche es später noch einmal.", "Erneut versuchen"],
+    update: ["happy", "Neue Version nötig", msg(cfg.updateNachricht) || "Bitte installiere die neueste Version von Srpski, um weiterzulernen.", "Erneut versuchen"],
+  }[kind];
+  app.append(h("div", { class: "gate" }, svg(mascot(140, v[0])), h("h1", null, v[1]), h("p", null, v[2]),
+    kind === "connect" ? h("div", { class: "spinner" }) : null,
+    kind === "update" && cfg.updateLink ? h("a", { class: "cta link-cta", href: cfg.updateLink, target: "_blank", rel: "noopener" }, "Neue Version holen") : null,
+    v[3] ? h("button", { class: "cta" + (kind === "update" && cfg.updateLink ? " ghost" : ""), onclick: startApp }, v[3]) : null,
+    h("p", { class: "gate-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr")));
+}
+async function startApp() {
+  gateScreen("connect");
+  let cfg;
+  try { cfg = await fetchConfig(); } catch (e) { return gateScreen("offline"); }
+  lastCheck = Date.now();
+  if (cfg.gesperrt) return gateScreen("locked", cfg);
+  if (cfg.mindestVersion && APP_BUILD < cfg.mindestVersion) return gateScreen("update", cfg);
+  APP_READY = true; route();
+}
+window.addEventListener("online", () => { if (!APP_READY) startApp(); });
+// Bei längerer Pause (App im Hintergrund) erneut prüfen, ob die App gesperrt wurde
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || !APP_READY || Date.now() - lastCheck < 6 * 3600e3) return;
+  try {
+    const cfg = await fetchConfig(); lastCheck = Date.now();
+    if (cfg.gesperrt) { APP_READY = false; stopAudio(); gateScreen("locked", cfg); }
+    else if (cfg.mindestVersion && APP_BUILD < cfg.mindestVersion) { APP_READY = false; stopAudio(); gateScreen("update", cfg); }
+  } catch (e) { /* offline: weiterlernen erlaubt */ }
+});
+
+// ---------- Dialog-Fenster ----------
+function dialogBox({ icon, title, text, ok = "OK", cancel }) {
+  return new Promise(resolve => {
+    const close = v => { ov.remove(); resolve(v); };
+    const ov = h("div", { class: "overlay" }, h("div", { class: "dialog" },
+      icon ? h("div", { class: "dlg-icon" }, icon) : null, h("h2", null, title), h("p", null, text),
+      h("button", { class: "cta", onclick: () => close(true) }, ok),
+      cancel ? h("button", { class: "link", onclick: () => close(false) }, cancel) : null));
+    document.body.append(ov);
+  });
+}
+async function micConsent() {
+  if (S.micInfo) return true;
+  const ok = await dialogBox({ icon: "🎤", title: "Mikrofon erlauben?",
+    text: "Damit du Serbisch nachsprechen kannst, braucht Srpski dein Mikrofon. Es wird nur benutzt, wenn du auf die Mikrofon-Taste tippst. Deine Aussprache wird von der Spracherkennung deines Geräts (z. B. Google) ausgewertet und nicht gespeichert. Gleich fragt dein Gerät nach der Erlaubnis.",
+    ok: "Weiter", cancel: "Jetzt nicht" });
+  if (ok) { S.micInfo = true; save(); }
+  return ok;
+}
+
+// ---------- Willkommen: Zustimmung ab 13 Jahren ----------
+function viewWelcome() {
+  const chk = h("input", { type: "checkbox", id: "agree" });
+  const btn = h("button", { class: "cta", disabled: "", onclick: () => { S.legal = LEGAL_VERSION; S.legalDate = new Date().toISOString(); save(); go("#/"); } }, "Los geht's");
+  chk.addEventListener("change", () => btn.disabled = !chk.checked);
+  return h("div", { class: "welcome" },
+    h("div", { class: "flags" }, svg(flag("rs", 46)), h("span", { class: "flag-arrow" }, "⇄"), svg(flag("de", 46))),
+    svg(mascot(120, "cheer")),
+    h("h1", null, "Dobrodošli! Willkommen bei Srpski"),
+    h("p", { class: "welcome-sub" }, "Deine Serbisch-Deutsch Lern-App"),
+    h("div", { class: "card welcome-list" },
+      h("div", null, "📶 ", h("span", null, "Zum Starten braucht die App eine Internetverbindung, danach geht's auch offline.")),
+      h("div", null, "🎤 ", h("span", null, "Fürs Nachsprechen fragen wir nach dem Mikrofon – nur wenn du es nutzt.")),
+      h("div", null, "🔒 ", h("span", null, "Kein Konto, keine Werbung. Dein Lernfortschritt bleibt auf deinem Gerät."))),
+    h("label", { class: "agree", for: "agree" }, chk, h("span", null, "Ich bin mindestens 13 Jahre alt und akzeptiere die Nutzungsbedingungen. Die Datenschutzerklärung habe ich zur Kenntnis genommen.")),
+    h("div", { class: "row center" },
+      h("button", { class: "pill", onclick: () => go("#/recht/agb") }, "📄 Nutzungsbedingungen"),
+      h("button", { class: "pill", onclick: () => go("#/recht/datenschutz") }, "🔒 Datenschutz")),
+    btn,
+    h("p", { class: "gate-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr"));
+}
+
+// ---------- Rechtstexte ----------
+function viewLegal(doc) {
+  const d = RECHT[doc] || RECHT.datenschutz;
+  let lang = S.legalLang || "de";
+  const content = h("div", { class: "legal" });
+  const tabs = h("div", { class: "lang-tabs" });
+  const render = () => {
+    tabs.innerHTML = "";
+    for (const [k, label] of [["de", "Deutsch"], ["en", "English"], ["sr", "Srpski"]])
+      tabs.append(h("button", { class: "lang-tab" + (k === lang ? " on" : ""), onclick: () => { lang = k; S.legalLang = k; save(); render(); } }, label));
+    content.innerHTML = "<h2>" + d.titel[lang] + "</h2>" + d[lang]();
+  };
+  render();
+  return h("div", null, topbar("📄 " + d.titel.de), h("div", { class: "page" }, tabs, content));
+}
+
 // ---------- Router ----------
 function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
 window.addEventListener("hashchange", route);
 function route() {
+  if (!APP_READY) return;
   stopAudio(); CUR_VOICE = "f";
   const p = (location.hash.slice(2) || "").split("/");
   const app = $app(); app.innerHTML = ""; window.scrollTo(0, 0);
+  if (p[0] === "recht") { document.body.classList.remove("in-lesson"); return app.append(viewLegal(p[1])); }
+  if (S.legal !== LEGAL_VERSION) { document.body.classList.remove("in-lesson"); return app.append(viewWelcome()); }
   document.body.classList.toggle("in-lesson", p[0] === "m" && !!p[2]);
   if (p[0] === "m") {
     const m = MODULES.find(x => x.id === +p[1]); if (!m) return go("#/");
@@ -676,10 +786,16 @@ function viewSettings() {
       h("label", { class: "radio" }, h("input", { type: "checkbox", checked: S.laut ? "" : null, onchange: e => { S.laut = e.target.checked; save(); } }), "Aussprachehilfe in deutscher Lautschrift"),
       h("label", { class: "radio" }, h("input", { type: "checkbox", checked: S.unlockAll ? "" : null, onchange: e => { S.unlockAll = e.target.checked; save(); } }), "Alle Module freischalten")),
     h("div", { class: "card" }, h("b", null, "Spracherkennung"), h("p", { class: "small" }, canListen ? "✅ Verfügbar (braucht Internet)." : "❌ Nicht verfügbar in diesem Browser.")),
-    h("button", { class: "cta danger", onclick: () => { if (confirm("Wirklich den ganzen Fortschritt löschen?")) { S = Object.assign({}, defaultState); save(); go("#/"); } } }, "Fortschritt zurücksetzen")));
+    h("div", { class: "card" }, h("b", null, "Rechtliches"),
+      h("div", { class: "row" },
+        h("button", { class: "pill", onclick: () => go("#/recht/datenschutz") }, "🔒 Datenschutzerklärung"),
+        h("button", { class: "pill", onclick: () => go("#/recht/agb") }, "📄 Nutzungsbedingungen")),
+      h("p", { class: "small" }, "Mikrofon: " + (S.micInfo ? "freigegeben (ändern in den Geräte-Einstellungen)" : "noch nicht angefragt") + " · Zugestimmt am " + (S.legalDate ? new Date(S.legalDate).toLocaleDateString("de-DE") : "–")),
+      h("p", { class: "small" }, "Srpski · Version " + APP_BUILD + " · © " + new Date().getFullYear() + " Andreas Venohr. Alle Rechte vorbehalten.")),
+    h("button", { class: "cta danger", onclick: () => { if (confirm("Wirklich den ganzen Fortschritt löschen?")) { S = Object.assign({}, defaultState, { legal: S.legal, legalDate: S.legalDate, micInfo: S.micInfo }); save(); go("#/"); } } }, "Fortschritt zurücksetzen")));
   return wrap;
 }
 
 // ---------- Start ----------
-route();
+startApp();
 if (!NATIVE && "serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});

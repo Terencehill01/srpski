@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline nutzbar – inklusive aller Sprachaufnahmen (Spracherkennung braucht Internet).
-const CACHE = "srpski-v3";
-const FILES = ["./", "./index.html", "./styles.css", "./data.js", "./art.js", "./app.js", "./audio/index.js", "./manifest.webmanifest",
+const CACHE = "srpski-v4";
+const FILES = ["./", "./index.html", "./styles.css", "./data.js", "./art.js", "./legal.js", "./app.js", "./audio/index.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -29,6 +29,7 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
+  if (url.pathname.endsWith("config.json")) return; // Start-Prüfung immer live, nie aus dem Speicher
   if (url.pathname.endsWith(".mp3")) {
     e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => {
       const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return res;

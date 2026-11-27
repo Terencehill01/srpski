@@ -1,0 +1,15 @@
+{
+  "gesperrt": false,
+  "nachricht": {
+    "de": "Srpski ist im Moment nicht verfügbar. Bitte versuche es später noch einmal.",
+    "en": "Srpski is currently unavailable. Please try again later.",
+    "sr": "Srpski trenutno nije dostupan. Pokušajte ponovo kasnije."
+  },
+  "mindestVersion": 1,
+  "updateNachricht": {
+    "de": "Bitte installiere die neueste Version von Srpski, um weiterzulernen.",
+    "en": "Please install the latest version of Srpski to continue.",
+    "sr": "Instalirajte najnoviju verziju aplikacije Srpski da biste nastavili."
+  },
+  "updateLink": ""
+}
