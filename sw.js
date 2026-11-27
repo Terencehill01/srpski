@@ -1,5 +1,5 @@
 // Service Worker: macht die App offline nutzbar – inklusive aller Sprachaufnahmen (Spracherkennung braucht Internet).
-const CACHE = "srpski-v4";
+const CACHE = "srpski-v5";
 const FILES = ["./", "./index.html", "./styles.css", "./data.js", "./art.js", "./legal.js", "./app.js", "./audio/index.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png"];
 

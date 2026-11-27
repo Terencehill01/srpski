@@ -86,9 +86,9 @@ const RECHT = {
     de: () => `
 <p><i>Stand: ${LEGAL_STAND.de}</i></p>
 <h3>1. Anbieter</h3>
-<p>Die App „Srpski – Serbisch-Deutsch Lern-App“ wird angeboten von ${KONTAKT.name}, ${KONTAKT.ort.de}, E-Mail: ${KONTAKT.email}.</p>
+<p>Die App „Pričaj srpski – Sprich Serbisch“ wird angeboten von ${KONTAKT.name}, ${KONTAKT.ort.de}, E-Mail: ${KONTAKT.email}.</p>
 <h3>2. Leistung</h3>
-<p>Srpski ist eine kostenlose Lern-App zum Erlernen der serbischen Sprache (lateinische Schrift) für Deutschsprachige. Sie ist eine Lernhilfe. Für Vollständigkeit und Richtigkeit von Übersetzungen, Aussprache-Aufnahmen (mit künstlicher Intelligenz erzeugt) und Spracherkennung wird keine Gewähr übernommen.</p>
+<p>Pričaj srpski ist eine kostenlose Lern-App zum Erlernen der serbischen Sprache (lateinische Schrift) für Deutschsprachige. Sie ist eine Lernhilfe. Für Vollständigkeit und Richtigkeit von Übersetzungen, Aussprache-Aufnahmen (mit künstlicher Intelligenz erzeugt) und Spracherkennung wird keine Gewähr übernommen.</p>
 <h3>3. Mindestalter</h3>
 <p>Die Nutzung ist ab 13 Jahren gestattet. Minderjährige benötigen das Einverständnis ihrer Eltern.</p>
 <h3>4. Internetverbindung und Verfügbarkeit</h3>
@@ -108,9 +108,9 @@ const RECHT = {
     en: () => `
 <p><i>Last updated: ${LEGAL_STAND.en}</i></p>
 <h3>1. Provider</h3>
-<p>The app “Srpski – Serbian-German Learning App” is provided by ${KONTAKT.name}, ${KONTAKT.ort.en}, email: ${KONTAKT.email}.</p>
+<p>The app “Pričaj srpski – Speak Serbian” is provided by ${KONTAKT.name}, ${KONTAKT.ort.en}, email: ${KONTAKT.email}.</p>
 <h3>2. Service</h3>
-<p>Srpski is a free app for learning Serbian (Latin script) for German speakers. It is a learning aid. No guarantee is given for the completeness or accuracy of translations, pronunciation recordings (generated with artificial intelligence) or speech recognition.</p>
+<p>Pričaj srpski is a free app for learning Serbian (Latin script) for German speakers. It is a learning aid. No guarantee is given for the completeness or accuracy of translations, pronunciation recordings (generated with artificial intelligence) or speech recognition.</p>
 <h3>3. Minimum age</h3>
 <p>Use is permitted from the age of 13. Minors need their parents' consent.</p>
 <h3>4. Internet connection and availability</h3>
@@ -130,9 +130,9 @@ const RECHT = {
     sr: () => `
 <p><i>Poslednja izmena: ${LEGAL_STAND.sr}</i></p>
 <h3>1. Pružalac usluge</h3>
-<p>Aplikaciju „Srpski – aplikacija za učenje srpskog i nemačkog“ pruža ${KONTAKT.name}, ${KONTAKT.ort.sr}, e-pošta: ${KONTAKT.email}.</p>
+<p>Aplikaciju „Pričaj srpski – aplikacija za učenje srpskog jezika“ pruža ${KONTAKT.name}, ${KONTAKT.ort.sr}, e-pošta: ${KONTAKT.email}.</p>
 <h3>2. Usluga</h3>
-<p>Srpski je besplatna aplikacija za učenje srpskog jezika (latinica) namenjena govornicima nemačkog jezika. Ona je pomoćno sredstvo za učenje. Ne garantuje se potpunost i tačnost prevoda, snimaka izgovora (napravljenih pomoću veštačke inteligencije) niti prepoznavanja govora.</p>
+<p>Pričaj srpski je besplatna aplikacija za učenje srpskog jezika (latinica) namenjena govornicima nemačkog jezika. Ona je pomoćno sredstvo za učenje. Ne garantuje se potpunost i tačnost prevoda, snimaka izgovora (napravljenih pomoću veštačke inteligencije) niti prepoznavanja govora.</p>
 <h3>3. Minimalni uzrast</h3>
 <p>Korišćenje je dozvoljeno od 13 godina. Maloletnicima je potrebna saglasnost roditelja.</p>
 <h3>4. Internet veza i dostupnost</h3>

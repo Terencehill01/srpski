@@ -97,54 +97,122 @@ function flag(country = "rs", w = 54) {
   </svg>`;
 }
 
-// ---------- Belgrad-Silhouette: Kalemegdan (Sahat-Turm, Pobednik), Hram Svetog Save, Narodna skupština ----------
+// ---------- Belgrad-Silhouette (detailliert): Kalemegdan mit Sahat-kula und Pobednik, Saborna crkva, Hram Svetog Save, Beograđanka, Narodna skupština, Sava ----------
 function skyline() {
-  const win = (x, y, n, dx, w = 5, h = 9, col = "#9DB7D5") => Array.from({ length: n }, (_, i) => `<path d="M${x + i * dx} ${y + h} v-${h - w / 2} a${w / 2} ${w / 2} 0 0 1 ${w} 0 v${h - w / 2} z" fill="${col}"/>`).join("");
+  const GOLD = "#E2B53B", COPPER = "#4E8F70", COPPER_L = "#6FAF8E", STONE = "#F3EEE4", STONE_D = "#E2D9C8";
+  // Orthodoxes Kreuz (Gold): kurzer oberer Balken, Hauptbalken, schräger Fußbalken
+  const cross = (x, y, s = 1) => `<g stroke="${GOLD}" stroke-width="${1.3 * s}" stroke-linecap="round">
+    <path d="M${x} ${y} V${y + 12 * s}"/><path d="M${x - 1.6 * s} ${y + 2.2 * s} H${x + 1.6 * s}"/><path d="M${x - 3.2 * s} ${y + 4.6 * s} H${x + 3.2 * s}"/><path d="M${x - 2 * s} ${y + 9.4 * s} L${x + 2 * s} ${y + 7.8 * s}"/></g>`;
+  const dome = (cx, by, r, h = 1.15, col = COPPER) => `<path d="M${cx - r} ${by} C${cx - r} ${by - r * h * 1.1} ${cx - r * 0.35} ${by - r * h * 1.35} ${cx} ${by - r * h * 1.5} C${cx + r * 0.35} ${by - r * h * 1.35} ${cx + r} ${by - r * h * 1.1} ${cx + r} ${by} Z" fill="${col}"/>
+    <path d="M${cx - r * 0.45} ${by - 1} C${cx - r * 0.45} ${by - r * h} ${cx - r * 0.15} ${by - r * h * 1.25} ${cx} ${by - r * h * 1.45}" stroke="${COPPER_L}" stroke-width="1" fill="none" opacity=".8"/>`;
+  const arches = (x, y, n, dx, w = 4, h = 8, col = "#9DB7D5") => Array.from({ length: n }, (_, i) =>
+    `<path d="M${x + i * dx} ${y + h} v-${h - w / 2} a${w / 2} ${w / 2} 0 0 1 ${w} 0 v${h - w / 2} z" fill="${col}"/>`).join("");
+  const rects = (x, y, n, dx, w, h, col) => Array.from({ length: n }, (_, i) => `<rect x="${x + i * dx}" y="${y}" width="${w}" height="${h}" fill="${col}"/>`).join("");
+  const horse = (x, y, flip) => `<g transform="translate(${x} ${y}) scale(${flip ? -1 : 1} 1)" fill="#3E4A44">
+    <path d="M-6 0 l1-5 q2-3 6-3 l3-4 q1-1 2 0 l1 3 q-1 1-2 1 l-1 2 q2 1 2 4 l-1 2 h-1 l0-3 -6 0 -1 3 h-1z"/></g>`;
+
   return `<svg class="skyline" viewBox="0 0 400 170" preserveAspectRatio="xMidYMax slice" aria-label="Belgrad">
-    <defs><linearGradient id="riv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5FA3E0"/><stop offset="1" stop-color="#2E6FB0"/></linearGradient></defs>
-    <circle cx="335" cy="38" r="16" fill="#FFD66B" opacity=".9"/>
-    <!-- Wolken -->
-    <g fill="#fff" opacity=".55"><ellipse cx="70" cy="30" rx="22" ry="7"/><ellipse cx="86" cy="25" rx="14" ry="7"/><ellipse cx="250" cy="22" rx="18" ry="6"/></g>
-    <!-- Kalemegdan: Festungsmauer, Sahat-kula, Pobednik -->
-    <path d="M0 132 L0 112 h8 v-5 h7 v5 h8 v-5 h7 v5 h8 v-5 h7 v5 h8 v-5 h7 v5 h12 L72 132 Z" fill="#B9A585"/>
-    <rect x="22" y="78" width="16" height="34" fill="#CDBB9A"/><path d="M20 78 h20 l-10 -14 z" fill="#4E6E5D"/><rect x="29.5" y="56" width="1.2" height="9" fill="#555"/>
-    <circle cx="30" cy="88" r="4.6" fill="#fff" stroke="#6b5a40" stroke-width="1"/><path d="M30 88 v-3 M30 88 h2.4" stroke="#333" stroke-width=".8"/>
-    <rect x="53" y="56" width="5" height="56" fill="#D9D3C7"/><rect x="51" y="54" width="9" height="3" fill="#C9C1B1"/>
-    <path d="M55.5 41 l2 3 l-1 6 h2 l-1.5 4 h-3 l-1.5 -4 h2 l-1 -6 z" fill="#3E5C50"/><path d="M57 45 l5 -3" stroke="#3E5C50" stroke-width="1.2"/>
-    <!-- Hram Svetog Save -->
-    <g>
-      <rect x="128" y="88" width="104" height="44" fill="#F3EEE4"/>
-      <rect x="120" y="96" width="14" height="36" fill="#EDE6D9"/><rect x="226" y="96" width="14" height="36" fill="#EDE6D9"/>
-      <path d="M120 96 a7 7 0 0 1 14 0 z" fill="#5E9C7E"/><path d="M226 96 a7 7 0 0 1 14 0 z" fill="#5E9C7E"/>
-      <rect x="146" y="70" width="68" height="20" fill="#EFE8DB"/>
-      <path d="M140 90 a12 12 0 0 1 24 0 z" fill="#5E9C7E"/><path d="M196 90 a12 12 0 0 1 24 0 z" fill="#5E9C7E"/>
-      <path d="M150 72 Q180 22 210 72 Z" fill="#4E8F70"/><path d="M158 70 Q180 34 202 70" stroke="#3E7A5D" stroke-width="2" fill="none"/>
-      <rect x="178.6" y="22" width="2.8" height="18" fill="#D4AF37"/><rect x="174" y="27" width="12" height="2.6" fill="#D4AF37"/><circle cx="180" cy="41" r="3" fill="#D4AF37"/>
-      ${win(150, 104, 8, 8, 5, 12)}${win(156, 75, 6, 9, 4, 9, "#B9CDE2")}
-      <path d="M170 132 v-14 a10 10 0 0 1 20 0 v14 z" fill="#C9B79A"/>
-    </g>
-    <!-- Narodna skupština -->
-    <g>
-      <rect x="268" y="96" width="102" height="36" fill="#E7E0D3"/>
-      <rect x="296" y="86" width="46" height="12" fill="#DDD5C6"/>
-      <path d="M303 86 Q319 56 335 86 Z" fill="#4E8F70"/><rect x="317.8" y="60" width="2.4" height="8" fill="#D4AF37"/>
-      <path d="M296 98 L319 88 L342 98 Z" fill="#D4CBB9"/>
-      ${Array.from({ length: 6 }, (_, i) => `<rect x="${299 + i * 8}" y="99" width="3" height="22" fill="#F5F0E6"/>`).join("")}
-      ${win(272, 104, 3, 8, 4, 10)}${win(348, 104, 3, 8, 4, 10)}
-      <rect x="268" y="121" width="102" height="11" fill="#D2C8B4"/>
-    </g>
-    <!-- Wohnhäuser -->
-    <rect x="80" y="104" width="34" height="28" fill="#F0B68A"/><path d="M78 104 l19 -12 l19 12z" fill="#B5523B"/>${win(85, 112, 3, 9, 4, 8, "#fff")}
-    <rect x="240" y="108" width="24" height="24" fill="#F6D58E"/><path d="M238 108 l14 -10 l14 10z" fill="#B5523B"/>
-    <rect x="374" y="102" width="26" height="30" fill="#A7C7E7"/><path d="M372 102 l15 -10 l15 10z" fill="#B5523B"/>
-    <!-- Bäume -->
-    <g fill="#4FA35E"><circle cx="76" cy="124" r="8"/><circle cx="119" cy="124" r="7"/><circle cx="262" cy="124" r="8"/><circle cx="8" cy="126" r="7"/></g>
-    <!-- Fluss Sava mit Brücke -->
-    <rect x="0" y="132" width="400" height="38" fill="url(#riv)"/>
-    <path d="M0 140 Q50 136 100 140 T200 140 T300 140 T400 140" stroke="#fff" stroke-width="1" opacity=".5" fill="none"/>
-    <path d="M150 150 Q200 120 250 150" stroke="#fff" stroke-width="3" fill="none" opacity=".85"/><rect x="140" y="148" width="120" height="3" fill="#fff" opacity=".85"/>
-    <text x="392" y="164" font-size="9" fill="#fff" text-anchor="end" opacity=".85" font-family="sans-serif">Beograd</text>
-  </svg>`;
+  <defs>
+    <linearGradient id="riv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6AAEE4"/><stop offset="1" stop-color="#2B69AA"/></linearGradient>
+    <linearGradient id="marble" x1="0" x2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9E1D2"/></linearGradient>
+  </defs>
+  <!-- Himmel-Details -->
+  <circle cx="345" cy="34" r="15" fill="#FFD66B" opacity=".9"/>
+  <g fill="#fff" opacity=".6"><ellipse cx="70" cy="28" rx="22" ry="6.5"/><ellipse cx="86" cy="23" rx="13" ry="6.5"/><ellipse cx="262" cy="20" rx="17" ry="5.5"/><ellipse cx="275" cy="17" rx="9" ry="5"/></g>
+  <g stroke="#40536B" stroke-width=".9" fill="none" opacity=".55"><path d="M120 30 q2.5-2 5 0 q2.5-2 5 0"/><path d="M134 24 q2-1.6 4 0 q2-1.6 4 0"/><path d="M300 46 q2-1.6 4 0 q2-1.6 4 0"/></g>
+  <!-- Ferne Hügel -->
+  <path d="M0 118 Q60 104 120 112 T240 108 T400 110 V132 H0 Z" fill="#B9D3E8" opacity=".7"/>
+
+  <!-- Kalemegdan: Festungsmauer mit Tor -->
+  <path d="M0 132 V108 h6 v-5 h6 v5 h6 v-5 h6 v5 h6 v-5 h6 v5 h6 v-5 h6 v5 h6 v-5 h6 v5 h8 V132 Z" fill="#C4AE88"/>
+  <path d="M0 116 H74 M0 124 H74" stroke="#A8916B" stroke-width=".7" opacity=".7"/>
+  <path d="M37 132 v-10 a5 5 0 0 1 10 0 v10 z" fill="#6B5A40"/>
+  <!-- Sahat-kula (Uhrturm) -->
+  <rect x="17" y="78" width="15" height="31" fill="#D8C8A6"/><rect x="16" y="76" width="17" height="3" fill="#BFAE8A"/>
+  <circle cx="24.5" cy="87" r="4.4" fill="#fff" stroke="#6b5a40" stroke-width=".9"/><path d="M24.5 87 v-3 M24.5 87 h2.2" stroke="#333" stroke-width=".8"/>
+  ${arches(21.5, 96, 2, 4.5, 2.6, 6, "#7D6A4C")}
+  <path d="M16 76 Q24.5 60 33 76 Z" fill="#4E7363"/><rect x="23.8" y="58" width="1.4" height="9" fill="#555"/><circle cx="24.5" cy="57.5" r="1.4" fill="${GOLD}"/>
+  <!-- Pobednik -->
+  <rect x="50" y="102" width="12" height="7" fill="#CFC6B6"/><rect x="53.5" y="58" width="5" height="45" fill="#E1DACD"/>
+  <path d="M53.5 66 h5 M53.5 80 h5 M53.5 94 h5" stroke="#C9C0B0" stroke-width=".6"/><rect x="52" y="56" width="8" height="3" fill="#CFC6B6"/>
+  <g fill="#3E5C50"><circle cx="56" cy="44.5" r="1.7"/><path d="M54.6 46.5 h2.8 l.6 6 -1 .4 .2 3 h-1.2 l-.3-3 -.3 3 h-1.2 l.2-3 -1-.4 z"/><path d="M57.2 47.5 l4.2-3.6 .7.7 -4.3 3.8z"/><path d="M61.7 43.4 l1.6-1 .8 1.2 -1.6.8z"/><path d="M54.8 48 l-1.6 6.5 .7.2 1.6-6.4z"/></g>
+
+  <!-- Saborna crkva mit Barockturm -->
+  <rect x="94" y="104" width="26" height="28" fill="${STONE_D}"/><path d="M92 104 L107 95 L122 104 Z" fill="#B5523B"/>
+  ${arches(98, 112, 4, 6, 3, 9, "#9DB7D5")}
+  <rect x="82" y="84" width="13" height="48" fill="#EFE6D4"/><rect x="81" y="83" width="15" height="2.5" fill="#D8CDB8"/>
+  ${arches(85.8, 90, 1, 0, 5.4, 10, "#7D8FA6")}${arches(85.8, 108, 1, 0, 5.4, 10, "#9DB7D5")}
+  <rect x="83.5" y="72" width="10" height="11" fill="#E8DECA"/><circle cx="88.5" cy="77.5" r="2.6" fill="#fff" stroke="#8a7a5c" stroke-width=".7"/>
+  <path d="M82.5 72 C82.5 64 94.5 64 94.5 72 Z" fill="${COPPER}"/>
+  <rect x="86.3" y="60" width="4.4" height="6" fill="#E8DECA"/><path d="M85.6 60 C85.6 55 91.4 55 91.4 60 Z" fill="${COPPER}"/>
+  <path d="M88.5 55 L87.4 48 H89.6 Z" fill="${COPPER}"/>${cross(88.5, 36, 0.95)}
+
+  <!-- Häuser am Kosančićev venac -->
+  <rect x="122" y="110" width="16" height="22" fill="#F0B68A"/><path d="M120.5 110 l9.5-7 9.5 7z" fill="#B5523B"/>${rects(125, 115, 2, 6, 3.5, 5, "#fff")}${rects(125, 123, 2, 6, 3.5, 5, "#fff")}
+
+  <!-- Hram Svetog Save -->
+  <g>
+    <rect x="142" y="92" width="80" height="40" fill="url(#marble)"/>
+    <path d="M142 100 h80" stroke="${STONE_D}" stroke-width="1"/>
+    ${arches(147, 104, 9, 8.2, 4, 12, "#9DB7D5")}
+    <path d="M174 132 v-15 a8 8 0 0 1 16 0 v15 z" fill="#C9B79A"/><path d="M176 117 a6 6 0 0 1 12 0" stroke="${GOLD}" stroke-width="1.6" fill="none"/>
+    <!-- Ecktürme -->
+    <rect x="136" y="86" width="12" height="46" fill="#F7F3EA"/><rect x="216" y="86" width="12" height="46" fill="#EDE6D9"/>
+    ${arches(139.5, 92, 1, 0, 5, 9, "#8FA9C6")}${arches(219.5, 92, 1, 0, 5, 9, "#8FA9C6")}
+    ${dome(142, 86, 6, 1.1)}${dome(222, 86, 6, 1.1)}${cross(142, 64, 0.8)}${cross(222, 64, 0.8)}
+    <!-- Halbkuppeln -->
+    ${dome(156, 92, 10, 0.75)}${dome(208, 92, 10, 0.75)}
+    <!-- Tambour mit Fenstern -->
+    <rect x="158" y="68" width="48" height="24" fill="#F1EADD"/><rect x="157" y="66.5" width="50" height="2.5" fill="${STONE_D}"/>
+    ${arches(161.5, 73, 6, 7.4, 3.6, 12, "#8FA9C6")}
+    <!-- Hauptkuppel -->
+    <path d="M156 67 C156 42 168 33 182 31 C196 33 208 42 208 67 Z" fill="${COPPER}"/>
+    <path d="M169 66 C169 48 175 38 182 34 M195 66 C195 48 189 38 182 34 M182 66 V34" stroke="${COPPER_L}" stroke-width="1" fill="none" opacity=".75"/>
+    <rect x="178" y="24" width="8" height="8" fill="#F1EADD"/>${arches(180.6, 25.5, 1, 0, 2.8, 5, "#8FA9C6")}
+    ${dome(182, 24, 4.6, 0.9)}${cross(182, 5, 1.05)}
+  </g>
+
+  <!-- Beograđanka -->
+  <rect x="236" y="64" width="15" height="68" fill="#3E4C5E"/><rect x="235" y="62" width="17" height="3" fill="#2D3846"/>
+  ${rects(238, 67, 5, 2.6, 1.3, 63, "#5F7186")}
+
+  <!-- Narodna skupština -->
+  <g>
+    <rect x="258" y="98" width="110" height="34" fill="#E9E2D4"/><rect x="257" y="96" width="112" height="3" fill="#D6CDBB"/>
+    ${arches(262, 104, 4, 7, 3.4, 8, "#9DB7D5")}${arches(338, 104, 4, 7, 3.4, 8, "#9DB7D5")}
+    ${rects(262, 118, 4, 7, 3.4, 6, "#9DB7D5")}${rects(338, 118, 4, 7, 3.4, 6, "#9DB7D5")}
+    <rect x="292" y="86" width="42" height="12" fill="#DED5C4"/>
+    <path d="M290 99 L313 88 L336 99 Z" fill="#D2C8B4"/><path d="M296 98 L313 90.5 L330 98" stroke="#BFB49D" stroke-width=".8" fill="none"/>
+    ${rects(295.5, 99, 6, 6.6, 2.6, 23, "#F7F2E8")}
+    <rect x="292" y="121" width="42" height="11" fill="#D6CCB8"/><path d="M292 125 h42 M292 128.5 h42" stroke="#C4B9A3" stroke-width=".6"/>
+    <rect x="300" y="72" width="26" height="15" fill="#E4DCCB"/>${arches(303, 75, 4, 6, 3, 9, "#8FA9C6")}
+    <path d="M298 72 C298 56 306 49 313 47 C320 49 328 56 328 72 Z" fill="${COPPER}"/>
+    <path d="M306 71 C306 58 309 52 313 49 M320 71 C320 58 317 52 313 49" stroke="${COPPER_L}" stroke-width=".9" fill="none" opacity=".75"/>
+    <rect x="310.5" y="41" width="5" height="7" fill="#E4DCCB"/><path d="M309.8 41 C309.8 37 316.2 37 316.2 41 Z" fill="${COPPER}"/>
+    <path d="M313 37.5 V31" stroke="${GOLD}" stroke-width="1.3"/><circle cx="313" cy="30.5" r="1.5" fill="${GOLD}"/>
+    <!-- „Igrali se konji vrani“ -->
+    <rect x="270" y="124" width="9" height="8" fill="#CFC6B6"/><rect x="347" y="124" width="9" height="8" fill="#CFC6B6"/>
+    ${horse(274.5, 124, false)}${horse(351.5, 124, true)}
+  </g>
+
+  <!-- Häuser rechts -->
+  <rect x="372" y="104" width="28" height="28" fill="#A7C7E7"/><path d="M370 104 l15-9 15 9z" fill="#B5523B"/>${rects(376, 110, 3, 8, 4, 5, "#fff")}${rects(376, 119, 3, 8, 4, 5, "#fff")}
+  <!-- Bäume -->
+  <g fill="#4FA35E"><circle cx="76" cy="125" r="7"/><circle cx="130" cy="126" r="6"/><circle cx="255" cy="126" r="6.5"/><circle cx="6" cy="127" r="6"/><circle cx="232" cy="127" r="5"/></g>
+  <g fill="#3E8E4F"><circle cx="80" cy="128" r="5"/><circle cx="259" cy="129" r="4.5"/></g>
+
+  <!-- Sava mit Brücke, Booten und Spiegelungen -->
+  <rect x="0" y="132" width="400" height="38" fill="url(#riv)"/>
+  <g fill="#fff" opacity=".18"><rect x="176" y="136" width="12" height="16" rx="5"/><rect x="306" y="136" width="14" height="10" rx="5"/><rect x="85" y="136" width="7" height="14" rx="3"/></g>
+  <path d="M0 140 Q50 136 100 140 T200 140 T300 140 T400 140" stroke="#fff" stroke-width=".8" opacity=".45" fill="none"/>
+  <path d="M0 156 Q60 152 120 156 T240 156 T400 156" stroke="#fff" stroke-width=".6" opacity=".3" fill="none"/>
+  <path d="M140 151 Q200 124 260 151" stroke="#fff" stroke-width="2.6" fill="none" opacity=".9"/>
+  <path d="M155 149 v-6 M170 143 v-6 M185 140 v-6 M200 139 v-6 M215 140 v-6 M230 143 v-6 M245 149 v-6" stroke="#fff" stroke-width=".8" opacity=".7"/>
+  <rect x="130" y="149" width="140" height="3" fill="#fff" opacity=".9"/>
+  <g><path d="M40 150 h22 l-3 4 h-16 z" fill="#fff"/><rect x="45" y="146" width="10" height="4" fill="#F3C64B"/>
+     <path d="M318 160 h18 l-2.5 3.5 h-13 z" fill="#fff"/><rect x="322" y="157" width="7" height="3" fill="#D63D45"/></g>
+  <text x="394" y="166" font-size="8.5" fill="#fff" text-anchor="end" opacity=".85" font-family="sans-serif">Beograd</text>
+</svg>`;
 }
 
 // ---------- Szenen pro Modul ----------

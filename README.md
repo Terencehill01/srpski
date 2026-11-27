@@ -1,4 +1,4 @@
-# Srpski – Serbisch-Deutsch Lern-App
+# Pričaj srpski – Sprich Serbisch
 
 Serbisch lernen für Deutschsprachige: Lernpfad mit 13 Modulen, Alltagsdialogen, Bildkarten,
 Spracherkennung und natürlichen Sprachaufnahmen. Serbisch in lateinischer Schrift.

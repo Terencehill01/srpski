@@ -1,4 +1,4 @@
-/* Srpski – Serbisch lernen. Vanilla JS, keine Abhängigkeiten. Läuft im Browser (PWA) und in der Android-App (APK). */
+/* Pričaj srpski – Sprich Serbisch. Vanilla JS, keine Abhängigkeiten. Läuft im Browser (PWA) und in der Android-App (APK). */
 "use strict";
 
 // ---------- Zustand ----------
@@ -157,7 +157,7 @@ function recognize(lang = "sr-RS") {
 }
 const ERR = {
   "unsupported": "Spracherkennung ist auf diesem Gerät nicht verfügbar.",
-  "not-allowed": "Mikrofon nicht erlaubt. Du kannst es in den Einstellungen deines Geräts freigeben: Apps → Srpski → Berechtigungen → Mikrofon.",
+  "not-allowed": "Mikrofon nicht erlaubt. Du kannst es in den Einstellungen deines Geräts freigeben: Apps → Pričaj srpski → Berechtigungen → Mikrofon.",
   "service-not-allowed": "Spracherkennung blockiert. Ist die Google-App installiert und aktiv?",
   "no-speech": "Ich habe nichts gehört. Tippe aufs Mikrofon und sprich deutlich.",
   "network": "Keine Internetverbindung – die Spracherkennung braucht Internet.",
@@ -250,10 +250,10 @@ function gateScreen(kind, cfg = {}) {
   const app = $app(); app.innerHTML = ""; document.body.classList.remove("in-lesson");
   const msg = o => (o && (o.de || o.en)) || "";
   const v = {
-    connect: ["happy", "Verbinde …", "Srpski prüft kurz die Internetverbindung.", null],
-    offline: ["sad", "Keine Internetverbindung", "Zum Starten braucht Srpski eine Internetverbindung. Bitte schalte WLAN oder mobile Daten ein. Danach kannst du auch offline weiterlernen.", "Erneut versuchen"],
-    locked: ["sad", "App vorübergehend gesperrt", msg(cfg.nachricht) || "Srpski ist im Moment nicht verfügbar. Bitte versuche es später noch einmal.", "Erneut versuchen"],
-    update: ["happy", "Neue Version nötig", msg(cfg.updateNachricht) || "Bitte installiere die neueste Version von Srpski, um weiterzulernen.", "Erneut versuchen"],
+    connect: ["happy", "Verbinde …", "Pričaj srpski prüft kurz die Internetverbindung.", null],
+    offline: ["sad", "Keine Internetverbindung", "Zum Starten braucht die App eine Internetverbindung. Bitte schalte WLAN oder mobile Daten ein. Danach kannst du auch offline weiterlernen.", "Erneut versuchen"],
+    locked: ["sad", "App vorübergehend gesperrt", msg(cfg.nachricht) || "Pričaj srpski ist im Moment nicht verfügbar. Bitte versuche es später noch einmal.", "Erneut versuchen"],
+    update: ["happy", "Neue Version nötig", msg(cfg.updateNachricht) || "Bitte installiere die neueste Version von Pričaj srpski, um weiterzulernen.", "Erneut versuchen"],
   }[kind];
   app.append(h("div", { class: "gate" }, svg(mascot(140, v[0])), h("h1", null, v[1]), h("p", null, v[2]),
     kind === "connect" ? h("div", { class: "spinner" }) : null,
@@ -295,7 +295,7 @@ function dialogBox({ icon, title, text, ok = "OK", cancel }) {
 async function micConsent() {
   if (S.micInfo) return true;
   const ok = await dialogBox({ icon: "🎤", title: "Mikrofon erlauben?",
-    text: "Damit du Serbisch nachsprechen kannst, braucht Srpski dein Mikrofon. Es wird nur benutzt, wenn du auf die Mikrofon-Taste tippst. Deine Aussprache wird von der Spracherkennung deines Geräts (z. B. Google) ausgewertet und nicht gespeichert. Gleich fragt dein Gerät nach der Erlaubnis.",
+    text: "Damit du Serbisch nachsprechen kannst, braucht die App dein Mikrofon. Es wird nur benutzt, wenn du auf die Mikrofon-Taste tippst. Deine Aussprache wird von der Spracherkennung deines Geräts (z. B. Google) ausgewertet und nicht gespeichert. Gleich fragt dein Gerät nach der Erlaubnis.",
     ok: "Weiter", cancel: "Jetzt nicht" });
   if (ok) { S.micInfo = true; save(); }
   return ok;
@@ -309,7 +309,7 @@ function viewWelcome() {
   return h("div", { class: "welcome" },
     h("div", { class: "flags" }, svg(flag("rs", 46)), h("span", { class: "flag-arrow" }, "⇄"), svg(flag("de", 46))),
     svg(mascot(120, "cheer")),
-    h("h1", null, "Dobrodošli! Willkommen bei Srpski"),
+    h("h1", null, "Dobrodošli! Willkommen bei Pričaj srpski"),
     h("p", { class: "welcome-sub" }, "Deine Serbisch-Deutsch Lern-App"),
     h("div", { class: "card welcome-list" },
       h("div", null, "📶 ", h("span", null, "Zum Starten braucht die App eine Internetverbindung, danach geht's auch offline.")),
@@ -370,26 +370,66 @@ function stepDone(m, s) { const st = S.mods[m.id] || {}; return s === "learn" ? 
 const STEP = { learn: ["📖", "Lernen"], speak: ["🎤", "Sprechen"], dialog: ["💬", "Dialog"], quiz: ["🏆", "Test"] };
 function stars(best) { return best >= 95 ? "★★★" : best >= 85 ? "★★☆" : best >= 70 ? "★☆☆" : "☆☆☆"; }
 
+// Nächster offener Schritt im ganzen Lernweg
+function nextTask() {
+  for (const m of MODULES) { if (!unlocked(m)) break; for (const s of steps(m)) if (!stepDone(m, s)) return { m, s }; }
+  return null;
+}
+function nextAfter(m, s) {
+  const st = steps(m), i = st.indexOf(s);
+  if (i < st.length - 1) return { m, s: st[i + 1] };
+  const nm = MODULES.find(x => x.id === m.id + 1);
+  return nm && unlocked(nm) ? { m: nm, s: "learn" } : null;
+}
+const STEP_DESC = { learn: "Neue Wörter hören und nachsprechen", speak: "Aussprache üben mit dem Mikrofon", dialog: "Ein echtes Gespräch führen", quiz: "Kurzer Test – schaffst du 70 %?" };
+const stepMinutes = (m, s) => s === "learn" ? Math.max(2, Math.round(modItems(m).length * 12 / 60)) : s === "speak" ? 2 : s === "dialog" ? 3 : 4;
+function greeting() { const hr = new Date().getHours(); return hr < 11 ? "Dobro jutro!" : hr < 18 ? "Dobar dan!" : "Dobro veče!"; }
+function learnedToday() { return S.lastDay === dayKey(new Date()); }
+function activeStreak() { const y = new Date(); y.setDate(y.getDate() - 1); return learnedToday() || S.lastDay === dayKey(y) ? S.streak : 0; }
+function stepDots(m) { return h("div", { class: "dots" }, steps(m).map(s => h("span", { class: "dot" + (stepDone(m, s) ? " on" : ""), title: STEP[s][1] }))); }
+
 function viewHome() {
-  const done = MODULES.filter(m => (S.mods[m.id] || {}).best >= 70).length;
   const wrap = h("div", { class: "home" });
-  const hero = h("header", { class: "hero" },
+  wrap.append(h("header", { class: "hero" },
     svg(skyline()),
     h("button", { class: "gear", onclick: () => go("#/settings"), "aria-label": "Einstellungen" }, "⚙️"),
     h("div", { class: "hero-title" },
       h("div", { class: "flags" }, svg(flag("rs", 46)), h("span", { class: "flag-arrow" }, "⇄"), svg(flag("de", 46))),
-      h("div", { class: "brand" }, "Srpski"),
-      h("div", { class: "brand-sub" }, "Serbisch-Deutsch Lern-App"),
-      h("div", { class: "brand-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr")),
-    h("div", { class: "hero-mascot" }, svg(mascot(82, "cheer"))));
-  wrap.append(hero,
-    h("div", { class: "chips" },
-      h("div", { class: "chip" }, "🔥 ", h("b", null, S.streak), h("span", null, " Tage")),
-      h("div", { class: "chip" }, "⭐ ", h("b", null, S.xp), h("span", null, " XP")),
-      h("div", { class: "chip" }, "🏆 ", h("b", null, done + "/" + MODULES.length))),
-    h("button", { class: "free-card", onclick: () => go("#/free") },
-      svg(avatar("ana", 52, "talk")),
-      h("span", null, h("b", null, "Freies Sprechen 🎙️"), h("small", null, "Sag etwas auf Serbisch oder Deutsch – die App übersetzt"))));
+      h("div", { class: "brand" }, "Pričaj srpski"),
+      h("div", { class: "brand-sub" }, "Sprich Serbisch"),
+      h("div", { class: "brand-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr"))));
+
+  // Karte „Dein nächster Schritt“
+  const nt = nextTask(), anyProgress = MODULES.some(m => steps(m).some(s => stepDone(m, s)));
+  const streak = activeStreak(), today = learnedToday();
+  const say1 = !anyProgress ? "Ich bin Ježko und begleite dich. Fang einfach hier an – es dauert nur ein paar Minuten."
+    : today ? "Super, heute hast du schon gelernt! Noch ein Schritt?"
+    : streak ? "Schön, dass du wieder da bist! Mach heute weiter, damit deine Serie hält."
+    : "Schön, dass du wieder da bist! Weiter geht's genau da, wo du aufgehört hast.";
+  const card = h("section", { class: "next-card" },
+    h("div", { class: "next-top" }, svg(mascot(66, "cheer")), h("div", { class: "next-bub" }, h("b", null, greeting() + " "), say1)));
+  if (nt) {
+    card.append(
+      h("div", { class: "next-label" }, "DEIN NÄCHSTER SCHRITT"),
+      h("div", { class: "next-mod" }, nt.m.icon + " " + (nt.m.id === 0 ? "Grundlagen" : "Modul " + nt.m.id) + " · " + nt.m.title, stepDots(nt.m)),
+      h("div", { class: "next-title" }, STEP[nt.s][0] + " " + STEP[nt.s][1] + ": " + STEP_DESC[nt.s]),
+      h("div", { class: "next-meta" }, "⏱ ca. " + stepMinutes(nt.m, nt.s) + " Minuten"),
+      h("button", { class: "cta big", onclick: () => go("#/m/" + nt.m.id + "/" + nt.s) }, anyProgress ? "WEITERMACHEN" : "JETZT STARTEN"));
+  } else {
+    card.append(h("div", { class: "next-title" }, "🏆 Du hast alle Module geschafft – čestitamo! Wiederhole deine Lieblingsthemen oder übe die Dialoge."));
+  }
+  // Fortschritt in klaren Worten
+  const total = MODULES.reduce((n, m) => n + steps(m).length, 0);
+  const doneN = MODULES.reduce((n, m) => n + steps(m).filter(s => stepDone(m, s)).length, 0);
+  const pct = Math.round(doneN / total * 100);
+  const prog = h("section", { class: "prog-card" },
+    h("div", { class: "pc-row" }, h("b", null, "Dein Fortschritt"), h("span", null, pct + " % geschafft")),
+    h("div", { class: "pbar" }, h("div", { style: "width:" + Math.max(pct, 2) + "%" })),
+    h("div", { class: "pc-facts" },
+      h("span", { class: today ? "ok" : "" }, today ? "✅ Tagesziel erreicht" : "🎯 Tagesziel: 1 Schritt"),
+      streak >= 1 ? h("span", null, "🔥 " + (streak === 1 ? "1 Tag" : streak + " Tage") + " in Folge") : null));
+
+  wrap.append(card, prog, h("h2", { class: "sec path-title" }, "Dein Lernweg"));
 
   const path = h("div", { class: "path" });
   let currentSet = false;
@@ -461,7 +501,7 @@ function viewLearn(m) {
       micWidget([t], s => { if (s != null && s >= 0.8) addXP(2); }));
     L.button(i < items.length - 1 ? "WEITER" : "FERTIG", () => {
       if (i < items.length - 1) { i++; show(); }
-      else { modState(m.id).learned = true; addXP(10); finishScreen(L, m, { title: "Wörter gelernt!", lines: [items.length + " neue Wörter & Sätze", "+10 XP"] }); }
+      else { modState(m.id).learned = true; addXP(10); finishScreen(L, m, { title: "Wörter gelernt!", lines: [items.length + " neue Wörter & Sätze", "⭐ +10 Punkte"], next: nextAfter(m, "learn") }); }
     });
     setTimeout(() => say(t), 300);
   }
@@ -477,7 +517,7 @@ function viewSpeak(m) {
   function show() {
     if (i >= items.length) {
       modState(m.id).spoken++; addXP(good * 3); save();
-      return finishScreen(L, m, { title: good >= items.length * 0.7 ? "Toll gesprochen!" : "Weiter üben!", lines: [good + " von " + items.length + " richtig ausgesprochen", "+" + good * 3 + " XP"] });
+      return finishScreen(L, m, { title: good >= items.length * 0.7 ? "Toll gesprochen!" : "Weiter üben!", lines: [good + " von " + items.length + " richtig ausgesprochen", "⭐ +" + good * 3 + " Punkte"], next: nextAfter(m, "speak") });
     }
     const it = items[i], t = sr(it);
     L.prog(i / items.length); L.combo(streak); L.body.innerHTML = "";
@@ -520,7 +560,7 @@ function viewDialog(m) {
     L.prog(i / lines.length);
     if (i >= lines.length) {
       modState(m.id).dialog = true; addXP(15);
-      return L.sheet(true, "Dialog geschafft! 🎉", "+15 XP", () => finishScreen(L, m, { title: "Gespräch gemeistert!", lines: ["Du hast dich wie im echten Leben unterhalten.", "+15 XP"] }));
+      return L.sheet(true, "Dialog geschafft! 🎉", "⭐ +15 Punkte", () => finishScreen(L, m, { title: "Gespräch gemeistert!", lines: ["Du hast dich wie im echten Leben unterhalten.", "⭐ +15 Punkte"], next: nextAfter(m, "dialog") }));
     }
     const l = lines[i];
     if (l[0] === "A") {
@@ -700,9 +740,9 @@ function viewQuiz(m) {
     const passed = pct >= 70, nextMod = MODULES.find(x => x.id === m.id + 1);
     finishScreen(L, m, {
       title: passed ? "Modul bestanden! 🏆" : "Fast geschafft!", pct, passed,
-      lines: [right + " von " + counted + " richtig · +" + right * 10 + " XP",
+      lines: [right + " von " + counted + " richtig · ⭐ +" + right * 10 + " Punkte",
         passed ? (nextMod && wasBest < 70 ? "„" + nextMod.title + "“ ist jetzt freigeschaltet!" : "Bravo!") : "Du brauchst 70 %. Wiederhole die Wörter und versuch es nochmal."],
-      retry: true, next: passed && nextMod ? nextMod : null,
+      next: passed ? nextAfter(m, "quiz") : null,
     });
   }
   show();
@@ -711,6 +751,7 @@ function viewQuiz(m) {
 
 function finishScreen(L, m, o) {
   L.prog(1); L.combo(0); L.body.innerHTML = "";
+  const nx = o.next;
   L.body.append(h("div", { class: "finish" },
     svg(mascot(150, o.passed === false ? "happy" : "cheer")),
     h("h2", null, o.title),
@@ -718,9 +759,15 @@ function finishScreen(L, m, o) {
       h("div", { class: "fin-tile y" }, h("small", null, "ERGEBNIS"), h("b", null, o.pct + " %")),
       h("div", { class: "fin-tile b" }, h("small", null, "STERNE"), h("b", null, stars(o.pct)))) : null,
     o.lines.map(l => h("p", null, l)),
-    o.retry ? h("button", { class: "link", onclick: () => route() }, "↻ Nochmal versuchen") : null));
+    h("div", { class: "fin-mod" }, (m.id === 0 ? "Grundlagen" : "Modul " + m.id) + " · " + m.title, stepDots(m)),
+    nx ? h("div", { class: "fin-next" }, h("small", null, "ALS NÄCHSTES"), h("b", null, STEP[nx.s][0] + " " + (nx.m.id !== m.id ? nx.m.icon + " " + nx.m.title + " – " : "") + STEP[nx.s][1]), h("span", null, STEP_DESC[nx.s] + " · ca. " + stepMinutes(nx.m, nx.s) + " Min.")) : null));
   if (o.passed !== false) L.body.append(h("div", { class: "confetti" }, Array.from({ length: 18 }, (_, k) => h("i", { style: `left:${k * 5.5}%;animation-delay:${(k % 6) * 0.15}s;background:${["#D63D45", "#1D5AA6", "#F2B705", "#8CC4EE"][k % 4]}` }))));
-  L.button(o.next ? "NÄCHSTES MODUL →" : "WEITER", () => go(o.next ? "#/m/" + o.next.id : "#/"));
+  if (o.passed === false) {
+    L.button("NOCHMAL VERSUCHEN", () => route());
+  } else {
+    L.button(nx ? "WEITER" : "ZUR ÜBERSICHT", () => go(nx ? "#/m/" + nx.m.id + "/" + nx.s : "#/"));
+  }
+  L.foot.append(h("button", { class: "link foot-link", onclick: () => go("#/") }, "Zur Übersicht"));
 }
 
 // ---------- Freies Sprechen ----------
@@ -786,12 +833,13 @@ function viewSettings() {
       h("label", { class: "radio" }, h("input", { type: "checkbox", checked: S.laut ? "" : null, onchange: e => { S.laut = e.target.checked; save(); } }), "Aussprachehilfe in deutscher Lautschrift"),
       h("label", { class: "radio" }, h("input", { type: "checkbox", checked: S.unlockAll ? "" : null, onchange: e => { S.unlockAll = e.target.checked; save(); } }), "Alle Module freischalten")),
     h("div", { class: "card" }, h("b", null, "Spracherkennung"), h("p", { class: "small" }, canListen ? "✅ Verfügbar (braucht Internet)." : "❌ Nicht verfügbar in diesem Browser.")),
+    h("div", { class: "card" }, h("b", null, "Extras"), h("p", { class: "small" }, "Sprich einen Satz auf Serbisch oder Deutsch – die App zeigt dir die Übersetzung."), h("div", { class: "row" }, h("button", { class: "pill", onclick: () => go("#/free") }, "🎙️ Übersetzer öffnen"))),
     h("div", { class: "card" }, h("b", null, "Rechtliches"),
       h("div", { class: "row" },
         h("button", { class: "pill", onclick: () => go("#/recht/datenschutz") }, "🔒 Datenschutzerklärung"),
         h("button", { class: "pill", onclick: () => go("#/recht/agb") }, "📄 Nutzungsbedingungen")),
       h("p", { class: "small" }, "Mikrofon: " + (S.micInfo ? "freigegeben (ändern in den Geräte-Einstellungen)" : "noch nicht angefragt") + " · Zugestimmt am " + (S.legalDate ? new Date(S.legalDate).toLocaleDateString("de-DE") : "–")),
-      h("p", { class: "small" }, "Srpski · Version " + APP_BUILD + " · © " + new Date().getFullYear() + " Andreas Venohr. Alle Rechte vorbehalten.")),
+      h("p", { class: "small" }, "Pričaj srpski · Version " + APP_BUILD + " · © " + new Date().getFullYear() + " Andreas Venohr. Alle Rechte vorbehalten.")),
     h("button", { class: "cta danger", onclick: () => { if (confirm("Wirklich den ganzen Fortschritt löschen?")) { S = Object.assign({}, defaultState, { legal: S.legal, legalDate: S.legalDate, micInfo: S.micInfo }); save(); go("#/"); } } }, "Fortschritt zurücksetzen")));
   return wrap;
 }
