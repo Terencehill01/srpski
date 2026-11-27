@@ -269,7 +269,8 @@ function viewHome() {
     h("div", { class: "hero-title" },
       h("div", { class: "flags" }, svg(flag("rs", 46)), h("span", { class: "flag-arrow" }, "⇄"), svg(flag("de", 46))),
       h("div", { class: "brand" }, "Srpski"),
-      h("div", { class: "brand-sub" }, "Serbisch-Deutsch Lern-App")),
+      h("div", { class: "brand-sub" }, "Serbisch-Deutsch Lern-App"),
+      h("div", { class: "brand-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr")),
     h("div", { class: "hero-mascot" }, svg(mascot(82, "cheer"))));
   wrap.append(hero,
     h("div", { class: "chips" },
@@ -306,7 +307,7 @@ function viewHome() {
     unit.append(h("div", { class: "unit-body" }, deco, nodes));
     path.append(unit);
   });
-  wrap.append(path, h("p", { class: "foot" }, "Kyrillische Schrift folgt in einem späteren Update. 🇷🇸", typeof AUDIO !== "undefined" ? h("br") : null, typeof AUDIO !== "undefined" ? "Stimmen: ElevenLabs" : null));
+  wrap.append(path, h("p", { class: "foot" }, "App entwickelt von Andreas Venohr · © " + new Date().getFullYear() + " · Alle Rechte vorbehalten.", h("br"), "Kyrillische Schrift folgt in einem späteren Update. 🇷🇸", typeof AUDIO !== "undefined" ? h("br") : null, typeof AUDIO !== "undefined" ? "Stimmen: ElevenLabs" : null));
   return wrap;
 }
 

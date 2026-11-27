@@ -39,6 +39,8 @@ b, strong { font-weight: 800; }
 .brand { font-size: 42px; font-weight: 900; color: var(--primary-d); letter-spacing: -.02em; line-height: 1; }
 .brand-sub { font-weight: 800; color: #1F2733; font-size: 17px; margin-top: 4px; }
 @media (prefers-color-scheme: dark) { .brand { color: #fff; } .brand-sub { color: #E6EEF8; } .flag-arrow { color: #fff; } }
+.brand-copy { font-size: 12px; font-weight: 700; color: #3A4553; margin-top: 3px; letter-spacing: .02em; }
+@media (prefers-color-scheme: dark) { .brand-copy { color: #DCE6F2; } }
 .gear { position: absolute; right: 12px; top: max(12px, env(safe-area-inset-top)); width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,.8); font-size: 20px; z-index: 2; }
 .hero-mascot { position: absolute; right: 10px; top: calc(max(12px, env(safe-area-inset-top)) + 52px); }
 .mascot { filter: drop-shadow(0 3px 0 rgba(0,0,0,.12)); }
