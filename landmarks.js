@@ -53,7 +53,7 @@ function lmDrina() {
   ${lmTree(60, 250, 1.2)}${lmTree(300, 245, 1.1)}`;
 }
 function lmStudenica() {
-  return `${lmSun(290, 60)}${lmHills(300)}
+  return `${lmSun(290, 60)}${lmHills(300)}<ellipse cx="180" cy="284" rx="170" ry="26" fill="${LMC.green}"/>
   <rect x="90" y="170" width="180" height="110" fill="#F7F3EA"/><path d="M84 172 L180 136 L276 172 Z" fill="${LMC.roof}"/>
   <rect x="150" y="104" width="60" height="44" fill="#F1EADD"/>${lmWin(160, 114, 10, 24)}${lmWin(175, 114, 10, 24)}${lmWin(190, 114, 10, 24)}
   ${lmDome(180, 104, 32, LMC.roof)}${lmCross(180, 30, 1.1)}
@@ -104,7 +104,7 @@ function lmSubotica() {
   ${lmBush(40, 290, 16)}${lmBush(320, 292, 14)}<rect x="0" y="290" width="360" height="90" fill="#D9D2C4"/>`;
 }
 function lmZica() {
-  return `${lmSun(80, 60)}${lmHills(300)}
+  return `${lmSun(80, 60)}${lmHills(300)}<ellipse cx="180" cy="284" rx="175" ry="26" fill="${LMC.green}"/>
   <rect x="80" y="180" width="160" height="100" fill="#C9473F"/><path d="M74 182 L160 150 L246 182 Z" fill="#8E2F2A"/>
   <rect x="135" y="120" width="50" height="40" fill="#C9473F"/>${lmDome(160, 120, 26, "#8E2F2A")}${lmCross(160, 54, 1)}
   <rect x="246" y="110" width="40" height="170" fill="#C9473F"/><path d="M242 112 L266 76 L290 112 Z" fill="#8E2F2A"/>${lmCross(266, 40, .9)}
@@ -152,4 +152,38 @@ function landmarkSvg(i) {
   <filter id="lmgrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .35  0 0 0 0 .28  0 0 0 0 .2  0 0 0 .55 0"/></filter></defs>
   <rect width="360" height="380" fill="url(#lmsky)"/>${clouds}${lm.draw()}
   <rect width="360" height="380" filter="url(#lmgrain)" opacity=".35"/></svg>`;
+}
+
+/* Gemalte Fassung (Gouache-Look) – wird einmalig zu JPEG-Bildern gerendert (tools/render-landmarks.sh). */
+function landmarkPainted(i) {
+  const lm = LANDMARKS[i % LANDMARKS.length];
+  const clouds = [[60, 120, .9], [250, 40, .8], [150, 90, .6]].map(([x, y, sc]) => lmCloud(x + (i * 37) % 60, y, sc)).join("");
+  return `<svg viewBox="0 0 360 380" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="psky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FB4F2"/><stop offset=".55" stop-color="#7CCBF6"/><stop offset="1" stop-color="#D4EEFC"/></linearGradient>
+    <radialGradient id="plight" cx=".25" cy=".15" r=".9"><stop offset="0" stop-color="#FFF6DA" stop-opacity=".45"/><stop offset=".6" stop-color="#FFF6DA" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pvig" cx=".5" cy=".45" r=".75"><stop offset=".65" stop-color="#1B2B4A" stop-opacity="0"/><stop offset="1" stop-color="#1B2B4A" stop-opacity=".22"/></radialGradient>
+    <!-- leicht unruhige, handgemalte Kanten -->
+    <filter id="pwob" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="${4 + i}" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <!-- Pinselstruktur: helle und dunkle Schlieren -->
+    <filter id="pbrushL" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".018 .07" numOctaves="3" seed="${11 + i}"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .92  0 0 0 1.6 -.85"/></filter>
+    <filter id="pbrushD" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".02 .08" numOctaves="3" seed="${23 + i}"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 .25  0 0 0 0 .2  0 0 0 0 .15  0 0 0 1.5 -.9"/></filter>
+    <!-- Papierkorn -->
+    <filter id="pgrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="2" seed="${31 + i}" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 .4  0 0 0 0 .33  0 0 0 0 .25  0 0 0 .9 -.25"/></filter>
+  </defs>
+  <g filter="url(#pwob)">
+    <rect x="-10" y="-10" width="380" height="400" fill="url(#psky)"/>${clouds}${lm.draw()}
+  </g>
+  <rect width="360" height="380" filter="url(#pbrushL)" opacity=".55"/>
+  <rect width="360" height="380" filter="url(#pbrushD)" opacity=".35" style="mix-blend-mode:multiply"/>
+  <rect width="360" height="380" fill="url(#plight)"/>
+  <rect width="360" height="380" filter="url(#pgrain)" opacity=".5" style="mix-blend-mode:multiply"/>
+  <rect width="360" height="380" fill="url(#pvig)"/>
+</svg>`;
 }

@@ -455,7 +455,7 @@ function viewHome() {
     });
     const deco = h("div", { class: "unit-deco " + (side > 0 ? "left" : "right") }, svg(avatar(partnerOf(m.id), 84, "happy", false)));
     const lm = LANDMARKS[ui % LANDMARKS.length];
-    unit.append(h("div", { class: "unit-body" }, h("div", { class: "landmark", html: landmarkSvg(ui) }), deco, nodes,
+    unit.append(h("div", { class: "unit-body" }, h("div", { class: "landmark" }, h("img", { src: "images/lm-" + String(ui % LANDMARKS.length + 1).padStart(2, "0") + ".jpg", alt: "", loading: "lazy", decoding: "async" })), deco, nodes,
       h("div", { class: "landmark-cap" }, h("span", null, "📍 " + lm.name))));
     path.append(unit);
   });
