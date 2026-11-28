@@ -308,7 +308,7 @@ function viewWelcome() {
   const chk = h("input", { type: "checkbox", id: "agree" });
   const btn = h("button", { class: "cta", disabled: "", onclick: () => { S.legal = LEGAL_VERSION; S.legalDate = new Date().toISOString(); save(); go("#/"); } }, "Los geht's");
   chk.addEventListener("change", () => btn.disabled = !chk.checked);
-  return h("div", { class: "welcome" },
+  return h("div", { class: "welcome" }, h("div", { class: "kilim-band welcome-band", "aria-hidden": "true" }),
     h("div", { class: "flags" }, svg(flag("rs", 46)), h("span", { class: "flag-arrow" }, "⇄"), svg(flag("de", 46))),
     svg(mascot(120, "cheer")),
     h("h1", null, "Dobrodošli! Willkommen bei Pričaj srpski"),
@@ -403,7 +403,8 @@ function viewHome() {
       h("div", { class: "brand-row" },
         h("span", { class: "flags" }, svg(flag("rs", 34)), h("span", { class: "flag-arrow" }, "⇄"), svg(flag("de", 34))),
         h("span", { class: "brand-sub" }, "Sprich Serbisch"))),
-    h("div", { class: "brand-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr")));
+    h("div", { class: "brand-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr"),
+    h("div", { class: "kilim-band hero-band", "aria-hidden": "true" })));
 
   // Eine Hauptkarte: Ježko (kurz) · nächster Schritt · Button · dezenter Gesamtfortschritt
   const nt = nextTask(), anyProgress = MODULES.some(m => steps(m).some(s => stepDone(m, s)));
@@ -794,7 +795,7 @@ function viewQuiz(m) {
 function finishScreen(L, m, o) {
   L.prog(1); L.combo(0); L.body.innerHTML = "";
   const nx = o.next;
-  L.body.append(h("div", { class: "finish" },
+  L.body.append(h("div", { class: "finish" }, h("div", { class: "kilim-band finish-band", "aria-hidden": "true" }),
     svg(mascot(150, o.passed === false ? "happy" : "cheer")),
     h("h2", null, o.title),
     o.pct != null ? h("div", { class: "fin-tiles" },

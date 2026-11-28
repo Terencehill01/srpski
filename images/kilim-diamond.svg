@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+<!-- gestufte Raute nach Pirot-Ćilim-Motiv -->
+<path fill="#B5473F" d="M8 1l7 7-7 7-7-7z"/>
+<path fill="#F4EBD6" d="M8 3.6L12.4 8 8 12.4 3.6 8z"/>
+<path fill="#2C5674" d="M8 5.3L10.7 8 8 10.7 5.3 8z"/>
+<path fill="#D6A243" d="M8 7L9 8 8 9 7 8z"/>
+</svg>

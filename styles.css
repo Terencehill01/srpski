@@ -406,3 +406,13 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 .node.current { outline: 2px solid rgba(58,126,168,.35); outline-offset: 5px; }
 .node-lbl { margin-top: 8px; font-size: 13px; background: rgba(255,255,255,.8); }
 .urow { border-color: transparent; box-shadow: 0 4px 14px rgba(30,60,90,.05); }
+
+/* ---------- Serbischer Akzent: Ornamente nach Pirot-Ćilim (Teppich) – sparsam eingesetzt ---------- */
+.kilim-band { height: 16px; background: url("images/kilim-band.svg") repeat-x center / 32px 16px; }
+.hero-band { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; }
+.hero2 .brand-copy { bottom: calc(2.2% + 16px); }
+.welcome-band { position: fixed; top: 0; left: 0; right: 0; z-index: 3; }
+.finish-band { width: min(220px, 70%); border-radius: 2px; margin-bottom: 6px; }
+/* Überschriften mit kleiner Ćilim-Raute */
+.path-title, .next-label { display: flex; align-items: center; justify-content: flex-start; gap: 7px; }
+.path-title::before, .next-label::before { content: ""; width: 11px; height: 11px; flex: none; background: url("images/kilim-diamond.svg") center / contain no-repeat; }
