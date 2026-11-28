@@ -354,6 +354,7 @@ function route() {
   document.body.classList.toggle("in-lesson", p[0] === "m" && !!p[2]);
   if (p[0] === "m") {
     const m = MODULES.find(x => x.id === +p[1]); if (!m) return go("#/");
+    if (!unlocked(m)) { toast("Dieses Modul wird frei, sobald du den Test im vorherigen Modul bestanden hast."); return location.replace("#/"); }
     CUR_VOICE = voiceOf(partnerOf(m.id));
     const view = { learn: viewLearn, quiz: viewQuiz, speak: viewSpeak, dialog: viewDialog }[p[2]] || viewModule;
     app.append(view(m));
@@ -366,7 +367,8 @@ function topbar(title) {
 }
 
 // ---------- Startseite mit Lernpfad ----------
-function unlocked(m) { return S.unlockAll || m.id <= 1 || (S.mods[m.id - 1] && S.mods[m.id - 1].best >= 70); }
+// Strenge Reihenfolge: ein Modul wird erst frei, wenn der Test im vorherigen Modul bestanden ist (mind. 70 %)
+function unlocked(m) { const i = MODULES.indexOf(m), prev = MODULES[i - 1]; return i <= 0 || !!(S.mods[prev.id] && S.mods[prev.id].best >= 70); }
 function steps(m) { return ["learn", "speak", m.dialog ? "dialog" : null, "quiz"].filter(Boolean); }
 function stepDone(m, s) { const st = S.mods[m.id] || {}; return s === "learn" ? !!st.learned : s === "speak" ? st.spoken > 0 : s === "dialog" ? !!st.dialog : st.best >= 70; }
 const STEP = { learn: ["book", "Lernen"], speak: ["mic", "Sprechen"], dialog: ["chat", "Dialog"], quiz: ["trophy", "Test"] };
@@ -459,7 +461,7 @@ function viewHome() {
     const side = ui % 2 ? -1 : 1, offs = [0, 62, 88, 62];
     let prevDone = true;
     steps(m).forEach((s, si) => {
-      const d = stepDone(m, s), avail = open && (d || prevDone || S.unlockAll);
+      const d = stepDone(m, s), avail = open && (d || prevDone);
       let cls = "node " + s + (d ? " done" : "") + (avail ? "" : " lock");
       const isCur = avail && !d && !currentSet; if (isCur) { cls += " current"; currentSet = true; }
       nodes.append(h("div", { class: "node-wrap", style: "transform:translateX(" + side * offs[si % 4] + "px)" },
@@ -869,8 +871,7 @@ function viewSettings() {
       h("p", { class: "small" }, voiceTxt),
       h("p", { class: "small" }, "Tipp: Android-Einstellungen → System → Sprache → Sprachausgabe → Google → Sprachdaten installieren → Serbisch (sonst Kroatisch).")),
     h("div", { class: "card" },
-      h("label", { class: "radio" }, h("input", { type: "checkbox", checked: S.laut ? "" : null, onchange: e => { S.laut = e.target.checked; save(); } }), "Aussprachehilfe in deutscher Lautschrift"),
-      h("label", { class: "radio" }, h("input", { type: "checkbox", checked: S.unlockAll ? "" : null, onchange: e => { S.unlockAll = e.target.checked; save(); } }), "Alle Module freischalten")),
+      h("label", { class: "radio" }, h("input", { type: "checkbox", checked: S.laut ? "" : null, onchange: e => { S.laut = e.target.checked; save(); } }), "Aussprachehilfe in deutscher Lautschrift")),
     h("div", { class: "card" }, h("b", null, "Spracherkennung"), h("p", { class: "small" }, canListen ? "Verfügbar (braucht Internet)." : "Nicht verfügbar in diesem Browser.")),
     h("div", { class: "card" }, h("b", null, "Extras"), h("p", { class: "small" }, "Sprich einen Satz auf Serbisch oder Deutsch – die App zeigt dir die Übersetzung."), h("div", { class: "row" }, h("button", { class: "pill", onclick: () => go("#/free") }, "🎙️ Übersetzer öffnen"))),
     h("div", { class: "card" }, h("b", null, "Rechtliches"),
