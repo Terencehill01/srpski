@@ -168,6 +168,12 @@ const ERR = {
   "language-not-supported": "Serbisch wird von der Spracherkennung auf diesem Gerät nicht unterstützt.",
 };
 
+// Sprechübungen: weiter geht's erst, wenn richtig gesprochen wurde (Ähnlichkeit ≥ PASS).
+// Nur wenn die Spracherkennung technisch nicht geht (kein Mikrofon, verweigert, kein Internet …), darf man ohne Sprechen weiter.
+const PASS = 0.75;
+const TECH_ERR = new Set(["unsupported", "not-allowed", "service-not-allowed", "audio-capture", "language-not-supported", "network"]);
+const isTechErr = err => !!err && TECH_ERR.has(err);
+
 // ---------- UI-Bausteine ----------
 const speakBtn = (text, cls = "", who) => h("button", { class: "snd " + cls, "aria-label": "Anhören", onclick: e => { e.stopPropagation(); say(text, "sr", false, who); } }, ico("volume"));
 const slowBtn = (text, who) => h("button", { class: "snd slow", "aria-label": "Langsam", onclick: e => { e.stopPropagation(); say(text, "sr", true, who); } }, ico("slow"));
@@ -188,14 +194,14 @@ function micWidget(targets, onScore, opts = {}) {
   const btn = h("button", { class: "mic", onclick: start, "aria-label": "Sprechen" }, ico("mic", 34));
   box.append(btn, status, out);
   async function start() {
-    if (!(await micConsent())) { status.textContent = "Mikrofon nicht freigegeben – du kannst die Übung überspringen."; return; }
+    if (!(await micConsent())) { status.textContent = "Mikrofon nicht freigegeben – ohne Mikrofon kannst du ohne Sprechen weiter."; onScore && onScore(null, null, "not-allowed"); return; }
     btn.classList.add("live"); status.textContent = "Ich höre zu …"; out.innerHTML = "";
     try {
       const alts = await recognize(opts.lang || "sr-RS");
       let best = { s: -1, a: "", t: targets[0] };
       for (const a of alts) for (const t of targets) { const s = sim(a, t); if (s > best.s) best = { s, a, t }; }
       const heard = cyrToLat(best.a), s = best.s;
-      if (!opts.noDiff) status.textContent = s >= 0.8 ? "Sehr gut!" : s >= 0.6 ? "Fast! Nochmal?" : "Hör noch mal genau hin.";
+      if (!opts.noDiff) status.textContent = s >= PASS ? "Sehr gut – richtig!" : s >= 0.55 ? "Fast! Nochmal – du schaffst das." : "Hör noch mal genau hin und versuch es erneut.";
       else status.textContent = opts.prompt || "Tippe & sprich";
       out.append(h("div", { class: "heard" }, "Erkannt: „" + heard + "“"));
       if (!opts.noDiff) out.append(wordDiff(best.t, best.a));
@@ -541,11 +547,16 @@ function viewLearn(m) {
         h("div", { class: "de-big" }, it.de),
         h("div", { class: "row center" }, speakBtn(t, "lg"), slowBtn(t))),
       speaker(who, [h("span", null, "Sag mal: "), h("b", null, t)]),
-      micWidget([t], s => { if (s != null && s >= 0.8) addXP(2); }));
-    L.button(i < items.length - 1 ? "Weiter" : "Fertig", () => {
+      micWidget([t], (s, heard, err) => {
+        if (s != null && s >= PASS) { addXP(2); unlock(i < items.length - 1 ? "Weiter" : "Fertig"); }
+        else if (isTechErr(err)) unlock("Weiter ohne Sprechen");
+      }));
+    const label = i < items.length - 1 ? "Weiter" : "Fertig";
+    const btn = L.button(canListen ? "Erst richtig nachsprechen" : label, () => {
       if (i < items.length - 1) { i++; show(); }
       else { modState(m.id).learned = true; addXP(10); finishScreen(L, m, { title: "Wörter gelernt!", lines: [items.length + " neue Wörter & Sätze", "+10 Punkte"], next: nextAfter(m, "learn") }); }
-    });
+    }, canListen);
+    function unlock(txt) { btn.disabled = false; btn.textContent = txt; }
     setTimeout(() => say(t), 300);
   }
   show();
@@ -569,12 +580,13 @@ function viewSpeak(m) {
     L.body.append(h("div", { class: "l-title" }, hide ? "Sag es auf Serbisch" : "Sprich nach"),
       speaker(who, [h("div", null, it.pic && !isNumPic(it.pic) ? emo(it.pic, "emo-in") : null, it.de), h("div", { class: "bub-sr" }, txt, " ", speakBtn(t, "sm"))]),
       hide ? h("button", { class: "link", onclick: e => { txt.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Lösung zeigen") : null,
-      micWidget([t], s => {
-        if (s == null || counted) return;
-        if (s >= 0.8) { counted = true; good++; streak++; L.combo(streak); L.sheet(true, pick(PRAISE), t, next); }
-        else if (s < 0.6) streak = 0;
+      micWidget([t], (s, heard, err) => {
+        if (counted) return;
+        if (s != null && s >= PASS) { counted = true; good++; streak++; L.combo(streak); L.sheet(true, pick(PRAISE), t, next); }
+        else if (s != null) streak = 0;
+        else if (isTechErr(err)) { skip.disabled = false; skip.textContent = "Weiter ohne Sprechen"; }
       }));
-    L.button("Überspringen", next);
+    const skip = L.button(canListen ? "Erst richtig sprechen" : "Weiter ohne Sprechen", next, canListen);
     if (!hide) setTimeout(() => say(t), 300);
   }
   function next() { i++; show(); }
@@ -614,12 +626,16 @@ function viewDialog(m) {
     const t = lineSr(l);
     const hint = h("div", { class: "sr-mid" + (showHint ? "" : " hidden-txt") }, t);
     const cont = () => { bubble(l, true); i++; step(); };
+    const skip = h("button", { class: "link", onclick: cont, hidden: canListen ? "" : null }, "Weiter ohne Sprechen →");
     L.foot.className = "lfoot tall"; L.foot.innerHTML = "";
     L.foot.append(h("div", { class: "reply" },
       h("div", { class: "q-label" }, "Deine Antwort auf Serbisch:"), h("div", { class: "de-mid" }, "„" + l[2] + "“"), hint,
       h("div", { class: "row center" }, showHint ? null : h("button", { class: "pill", onclick: e => { hint.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Tipp"), speakBtn(t, "", myVoice()), slowBtn(t, myVoice())),
-      micWidget([t], s => { if (s != null && s >= 0.7) { addXP(3); setTimeout(cont, 800); } }),
-      h("button", { class: "link", onclick: cont }, "Überspringen →")));
+      micWidget([t], (s, heard, err) => {
+        if (s != null && s >= PASS) { addXP(3); setTimeout(cont, 800); }
+        else if (isTechErr(err)) skip.hidden = false;
+      }),
+      skip));
   }
   step();
   return L.root;
@@ -766,14 +782,17 @@ function viewQuiz(m) {
       area.append(h("div", { class: "l-title" }, hide ? "Sag es auf Serbisch" : "Sprich nach"),
         speaker(who, [h("div", null, q.it.de), txt, hide ? null : h("span", null, " ", speakBtn(t, "sm"))]),
         hide ? h("button", { class: "link", onclick: e => { txt.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Tipp anzeigen") : null,
-        micWidget([t], s => {
-          if (finished || s == null) return; tries++;
-          if (s >= 0.75) { finished = true; result(true, null, "„" + t + "“"); }
+        micWidget([t], (s, heard, err) => {
+          if (finished) return;
+          if (s == null) { if (isTechErr(err)) { nb.hidden = false; } return; }
+          tries++;
+          if (s >= PASS) { finished = true; result(true, null, "„" + t + "“"); }
           else if (tries >= 3) { finished = true; result(false, t); }
         }));
       if (!hide) setTimeout(() => say(t), 350);
-      L.button(canListen ? "Jetzt nicht sprechen" : "Überspringen (kein Mikrofon)", () => { if (!finished) { finished = true; result(null); } });
-      L.foot.querySelector(".cta").classList.add("ghost");
+      // ohne funktionierende Spracherkennung zählt die Aufgabe nicht (weder richtig noch falsch)
+      const nb = L.button("Weiter ohne Sprechen", () => { if (!finished) { finished = true; result(null); } });
+      nb.classList.add("ghost"); nb.hidden = canListen;
     }
   }
   function finish() {

@@ -416,3 +416,6 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 /* Überschriften mit kleiner Ćilim-Raute */
 .path-title, .next-label { display: flex; align-items: center; justify-content: flex-start; gap: 7px; }
 .path-title::before, .next-label::before { content: ""; width: 11px; height: 11px; flex: none; background: url("images/kilim-diamond.svg") center / contain no-repeat; }
+
+/* versteckte Elemente wirklich verstecken (auch Buttons mit display-Regel) */
+[hidden] { display: none !important; }
