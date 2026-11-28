@@ -135,9 +135,23 @@ function stopAudio() {
 }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const canListen = !!(NATIVE || SR);
+// iPhone/iPad: Apple erlaubt die Spracherkennung im Browser nur in Safari (nicht in Chrome, Firefox oder In-App-Browsern)
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const IOS_NOT_SAFARI = IS_IOS && /CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram/.test(navigator.userAgent);
+const IOS_HELP = IOS_NOT_SAFARI
+  ? "Auf dem iPhone funktioniert das Mikrofon nur in Safari. Kopiere den Link und öffne ihn in Safari."
+  : "Auf dem iPhone: Einstellungen → Siri → Siri einschalten und Einstellungen → Allgemein → Tastatur → „Diktierfunktion“ aktivieren. Dann die Seite neu laden.";
 let activeRec = null, nativeCb = null;
 window.__nativeSpeech = res => { const cb = nativeCb; nativeCb = null; cb && cb(res); };
-function recognize(lang = "sr-RS") {
+// Serbisch zuerst; kennt das Gerät kein Serbisch (z. B. iPhone), mit Kroatisch nochmal versuchen (fast gleiche Sprache, lateinische Schrift)
+async function recognize(lang = "sr-RS") {
+  try { return await recognizeOnce(lang); }
+  catch (err) {
+    if (lang === "sr-RS" && err === "language-not-supported") return (await recognizeOnce("hr-HR")).map(a => a.replace(/ije/g, "e"));
+    throw err;
+  }
+}
+function recognizeOnce(lang) {
   return new Promise((resolve, reject) => {
     if (NATIVE) {
       stopSpeech();
@@ -159,8 +173,8 @@ function recognize(lang = "sr-RS") {
 }
 const ERR = {
   "unsupported": "Spracherkennung ist auf diesem Gerät nicht verfügbar.",
-  "not-allowed": "Mikrofon nicht erlaubt. Du kannst es in den Einstellungen deines Geräts freigeben: Apps → Pričaj srpski → Berechtigungen → Mikrofon.",
-  "service-not-allowed": "Spracherkennung blockiert. Ist die Google-App installiert und aktiv?",
+  "not-allowed": IS_IOS ? "Mikrofon nicht erlaubt. " + IOS_HELP : "Mikrofon nicht erlaubt. Du kannst es in den Einstellungen deines Geräts freigeben: Apps → Pričaj srpski → Berechtigungen → Mikrofon.",
+  "service-not-allowed": IS_IOS ? IOS_HELP : "Spracherkennung blockiert. Ist die Google-App installiert und aktiv?",
   "no-speech": "Ich habe nichts gehört. Tippe aufs Mikrofon und sprich deutlich.",
   "network": "Keine Internetverbindung – die Spracherkennung braucht Internet.",
   "audio-capture": "Kein Mikrofon gefunden.",
@@ -189,7 +203,7 @@ function wordDiff(target, spoken) {
 }
 function micWidget(targets, onScore, opts = {}) {
   const box = h("div", { class: "mic-box" });
-  const status = h("div", { class: "mic-status" }, opts.prompt || "Tippe & sprich");
+  const status = h("div", { class: "mic-status" }, IOS_NOT_SAFARI ? IOS_HELP : (opts.prompt || "Tippe & sprich"));
   const out = h("div", { class: "mic-out" });
   const btn = h("button", { class: "mic", onclick: start, "aria-label": "Sprechen" }, ico("mic", 34));
   box.append(btn, status, out);
