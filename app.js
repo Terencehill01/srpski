@@ -189,8 +189,12 @@ const TECH_ERR = new Set(["unsupported", "not-allowed", "service-not-allowed", "
 const isTechErr = err => !!err && TECH_ERR.has(err);
 
 // ---------- UI-Bausteine ----------
-const speakBtn = (text, cls = "", who) => h("button", { class: "snd " + cls, "aria-label": "Anhören", onclick: e => { e.stopPropagation(); say(text, "sr", false, who); } }, ico("volume"));
-const slowBtn = (text, who) => h("button", { class: "snd slow", "aria-label": "Langsam", onclick: e => { e.stopPropagation(); say(text, "sr", true, who); } }, ico("slow"));
+// Ein Lautsprecher-Button für alles: erstes Antippen = normal, nochmal antippen = langsam (statt eigener Schildkröten-Taste)
+let lastSay = { text: null, t: 0 };
+const speakBtn = (text, cls = "", who) => h("button", { class: "snd " + cls, "aria-label": "Anhören (nochmal tippen = langsam)", onclick: e => {
+  e.stopPropagation(); const now = Date.now(), slow = lastSay.text === text && now - lastSay.t < 6000 && !lastSay.slow;
+  lastSay = { text, t: now, slow }; say(text, "sr", slow, who);
+} }, ico("volume"));
 function speaker(charId, bubbleKids, mood = "talk") {
   return h("div", { class: "speaker" }, h("div", { class: "spk-ava" }, svg(avatar(charId, 84, mood, false))), h("div", { class: "spk-bub" }, bubbleKids));
 }
@@ -552,15 +556,14 @@ function viewLearn(m) {
   function show() {
     const it = items[i], t = sr(it);
     L.prog(i / items.length); L.body.innerHTML = "";
-    L.body.append(h("div", { class: "l-title" }, i === 0 ? "Neue Wörter" : "Hör zu und sprich nach"),
-      h("div", { class: "learn-card" },
+    // schlicht: Bild · Wort und Übersetzung nebeneinander · eine ruhige Hilfszeile · ein Lautsprecher
+    const help = [S.laut ? "[" + laut(t) + "]" : null, it.note].filter(Boolean).join("  ·  ");
+    L.body.append(
+      h("div", { class: "learn-card clean" },
         it.pic ? picEl(it.pic, "big") : null,
-        h("div", { class: "sr-big" }, t),
-        S.laut ? h("div", { class: "laut" }, "[" + laut(t) + "]") : null,
-        it.note ? h("div", { class: "note" }, it.note) : null,
-        h("div", { class: "de-big" }, it.de),
-        h("div", { class: "row center" }, speakBtn(t, "lg"), slowBtn(t))),
-      speaker(who, [h("span", null, "Sag mal: "), h("b", null, t)]),
+        h("div", { class: "word-pair" }, h("span", { class: "sr-big" }, t), h("span", { class: "de-pair" }, it.de)),
+        help ? h("div", { class: "help-line" }, help) : null,
+        speakBtn(t, "soft")),
       micWidget([t], (s, heard, err) => {
         if (s != null && s >= PASS) { addXP(2); unlock(i < items.length - 1 ? "Weiter" : "Fertig"); }
         else if (isTechErr(err)) unlock("Weiter ohne Sprechen");
@@ -644,7 +647,7 @@ function viewDialog(m) {
     L.foot.className = "lfoot tall"; L.foot.innerHTML = "";
     L.foot.append(h("div", { class: "reply" },
       h("div", { class: "q-label" }, "Deine Antwort auf Serbisch:"), h("div", { class: "de-mid" }, "„" + l[2] + "“"), hint,
-      h("div", { class: "row center" }, showHint ? null : h("button", { class: "pill", onclick: e => { hint.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Tipp"), speakBtn(t, "", myVoice()), slowBtn(t, myVoice())),
+      h("div", { class: "row center" }, showHint ? null : h("button", { class: "pill", onclick: e => { hint.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Tipp"), speakBtn(t, "", myVoice())),
       micWidget([t], (s, heard, err) => {
         if (s != null && s >= PASS) { addXP(3); setTimeout(cont, 800); }
         else if (isTechErr(err)) skip.hidden = false;
@@ -711,7 +714,7 @@ function viewQuiz(m) {
       const opts = shuffle([ans].concat(distractors(q.it, q.pool, q.type === "mcDS" ? "sr" : "de")));
       if (q.type === "listen") {
         area.append(h("div", { class: "l-title" }, "Was hörst du?"),
-          speaker(who, [h("button", { class: "snd lg", onclick: () => say(t) }, ico("volume", 30)), slowBtn(t)]));
+          speaker(who, [speakBtn(t, "lg")]));
         setTimeout(() => say(t), 350);
       } else if (q.type === "mcSD") {
         area.append(h("div", { class: "l-title" }, "Was bedeutet das?"), speaker(who, [h("b", { class: "bub-sr" }, t), " ", speakBtn(t, "sm")]));
@@ -867,7 +870,7 @@ function viewFree() {
       const it = m[0].it;
       res.append(h("div", { class: "learn-card hit" }, it.pic ? picEl(it.pic, "big") : null,
         h("div", { class: "sr-big" }, sr(it)), S.laut ? h("div", { class: "laut" }, "[" + laut(sr(it)) + "]") : null,
-        h("div", { class: "de-big" }, it.de), h("div", { class: "row center" }, speakBtn(sr(it), "lg"), slowBtn(sr(it))),
+        h("div", { class: "de-big" }, it.de), h("div", { class: "row center" }, speakBtn(sr(it), "lg")),
         h("small", null, "aus: " + MODULES[it.mod].title)));
       say(sr(it));
     } else res.append(h("p", null, "Diesen Satz kenne ich noch nicht genau. Meintest du:"));
