@@ -480,20 +480,40 @@ function viewHome() {
 
 // ---------- Modul-Übersicht ----------
 function viewModule(m) {
-  const st = modState(m.id);
+  const st = modState(m.id), ui = MODULES.indexOf(m), lmIdx = ui % LANDMARKS.length;
+  const list = steps(m), next = list.find(s => !stepDone(m, s));
   const wrap = h("div", null, topbar(m.title));
-  wrap.append(h("div", { class: "scene-wrap" }, svg(scene(m.id, S.gender))),
-    h("div", { class: "page" },
-      h("div", { class: "tip-row" }, svg(mascot(60, "happy")), h("div", { class: "tip", html: m.tip })),
-      h("div", { class: "acts" }, steps(m).map(s => h("button", { class: "act", onclick: () => go("#/m/" + m.id + "/" + s) },
-        h("span", { class: "act-ico" }, ico(STEP[s][0], 28)), h("b", null, STEP[s][1]),
-        h("small", null, s === "quiz" ? (st.best ? st.best + " %" : "mind. 70 %") : stepDone(m, s) ? "erledigt" : "")))),
-      h("h2", { class: "sec" }, "Wörter & Sätze"),
-      h("div", { class: "vocab" }, modItems(m).map(it =>
-        h("div", { class: "vrow", onclick: () => say(sr(it)) },
-          h("span", { class: "vpic" }, it.pic ? picInner(it.pic) : ico("chat")),
-          h("div", { class: "vtxt" }, h("b", null, sr(it)), S.laut ? h("small", { class: "laut" }, "[" + laut(sr(it)) + "]") : null, h("span", null, it.de + (it.note ? " · " + it.note : ""))),
-          speakBtn(sr(it)))))));
+  // oben: das gemalte Ortsbild des Moduls (gleicher Stil wie die Startseite)
+  wrap.append(h("div", { class: "mod-hero" },
+    h("img", { src: "images/lm-" + String(lmIdx + 1).padStart(2, "0") + ".jpg", alt: "", decoding: "async" }),
+    h("span", { class: "mod-hero-cap" }, ico("pin", 14), LANDMARKS[lmIdx].name)));
+  const page = h("div", { class: "page" });
+  // ein klarer nächster Schritt
+  page.append(next
+    ? h("div", { class: "mod-next" },
+        h("button", { class: "cta big", onclick: () => go("#/m/" + m.id + "/" + next) }, (stepDone(m, list[0]) ? "Weiter: " : "Los: ") + STEP[next][1]),
+        h("div", { class: "mod-next-meta" }, STEP_DESC[next] + " · ca. " + stepMinutes(m, next) + " Min."))
+    : h("div", { class: "mod-next" },
+        h("button", { class: "cta big", onclick: () => go("#/m/" + m.id + "/quiz") }, "Test wiederholen"),
+        h("div", { class: "mod-next-meta" }, "Modul geschafft – du kannst jeden Schritt jederzeit wiederholen.")));
+  // alle Schritte als schlichte Liste
+  page.append(h("div", { class: "step-list" }, list.map(s => {
+    const d = stepDone(m, s), cur = s === next;
+    const status = s === "quiz" ? (st.best ? st.best + " %" : "mind. 70 %") : d ? "erledigt" : "";
+    return h("button", { class: "step-row" + (d ? " done" : "") + (cur ? " cur" : ""), onclick: () => go("#/m/" + m.id + "/" + s) },
+      h("span", { class: "sr-ico" }, ico(d ? "check" : STEP[s][0], 20)),
+      h("span", { class: "sr-txt" }, h("b", null, STEP[s][1]), h("small", null, STEP_DESC[s])),
+      status ? h("span", { class: "sr-stat" }, status) : null);
+  })));
+  page.append(h("h2", { class: "sec" }, "Gut zu wissen"),
+    h("div", { class: "tip-row" }, svg(mascot(52, "happy")), h("div", { class: "tip", html: m.tip })),
+    h("h2", { class: "sec" }, "Wörter & Sätze"),
+    h("div", { class: "vocab" }, modItems(m).map(it =>
+      h("div", { class: "vrow", onclick: () => say(sr(it)) },
+        h("span", { class: "vpic" }, it.pic ? picInner(it.pic) : ico("chat")),
+        h("div", { class: "vtxt" }, h("b", null, sr(it)), S.laut ? h("small", { class: "laut" }, "[" + laut(sr(it)) + "]") : null, h("span", null, it.de + (it.note ? " · " + it.note : ""))),
+        speakBtn(sr(it))))));
+  wrap.append(page);
   return wrap;
 }
 

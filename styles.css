@@ -360,3 +360,22 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 .back { display: grid; place-items: center; }
 .snd .ico, .mic .ico { pointer-events: none; }
 .spk-bub b, .spk-bub > div { display: inline-flex; align-items: center; flex-wrap: wrap; }
+
+/* ---------- Modul-Übersicht: Ortsbild, ein nächster Schritt, schlichte Schrittliste ---------- */
+.mod-hero { position: relative; line-height: 0; background: #8CC3E2; }
+.mod-hero img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: center 70%; display: block; }
+.mod-hero-cap { position: absolute; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 4px; line-height: 1.2; background: rgba(255,255,255,.88); border-radius: 999px; padding: 3px 11px; font-size: var(--fs-xs); font-weight: 600; color: var(--text2); }
+.mod-hero-cap .ico { color: var(--primary); }
+.mod-next { display: flex; flex-direction: column; gap: 6px; }
+.mod-next-meta { text-align: center; font-size: var(--fs-sm); color: var(--muted); font-weight: 500; }
+.step-list { display: flex; flex-direction: column; background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow); }
+.step-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; text-align: left; border-bottom: 1.5px solid var(--line); background: none; width: 100%; }
+.step-row:last-child { border-bottom: 0; }
+.step-row.cur { background: var(--primary-soft); }
+.sr-ico { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--primary-soft); color: var(--primary); }
+.step-row.cur .sr-ico { background: var(--primary); color: #fff; }
+.step-row.done .sr-ico { background: var(--primary); color: #fff; }
+.sr-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sr-txt b { font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+.sr-txt small { font-size: 13px; color: var(--muted); font-weight: 500; line-height: 1.25; }
+.sr-stat { flex: none; font-size: 13px; font-weight: 600; color: var(--primary-ink); }
