@@ -420,10 +420,10 @@ async function micConsent() {
 // ---------- Willkommen: Zustimmung ab 13 Jahren ----------
 let WELCOME_SHOWN = false;
 function viewWelcome() {
-  const agreed = S.legal === LEGAL_VERSION;  // schon einmal bestätigt → Häkchen bleibt gesetzt
-  const chk = h("input", { type: "checkbox", id: "agree", checked: agreed ? "" : null });
-  const btn = h("button", { class: "cta", disabled: agreed ? null : "", onclick: () => {
-    if (!agreed) { S.legal = LEGAL_VERSION; S.legalDate = new Date().toISOString(); save(); }
+  // Häkchen „mindestens 13 Jahre“ setzt der Nutzer bei jedem Start selbst
+  const chk = h("input", { type: "checkbox", id: "agree" });
+  const btn = h("button", { class: "cta", disabled: "", onclick: () => {
+    S.legal = LEGAL_VERSION; S.legalDate = new Date().toISOString(); save();
     WELCOME_SHOWN = true; go("#/");
   } }, "Los geht's");
   chk.addEventListener("change", () => btn.disabled = !chk.checked);
