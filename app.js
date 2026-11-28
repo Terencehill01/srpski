@@ -144,12 +144,14 @@ const IOS_HELP = IOS_NOT_SAFARI
 let activeRec = null, nativeCb = null;
 window.__nativeSpeech = res => { const cb = nativeCb; nativeCb = null; cb && cb(res); };
 // Serbisch zuerst; kennt das Gerät kein Serbisch (z. B. iPhone), mit Kroatisch nochmal versuchen (fast gleiche Sprache, lateinische Schrift)
+// Serbisch zuerst; kennt das Gerät kein Serbisch, mit Kroatisch (fast gleiche Sprache, lateinische Schrift).
+// iPhone/iPad: Apples Diktierfunktion kennt kein Serbisch – dort direkt Kroatisch.
+const fromHr = alts => alts.map(a => a.replace(/ije/g, "e"));
 async function recognize(lang = "sr-RS") {
+  if (IS_IOS && !NATIVE && lang === "sr-RS") return fromHr(await recognizeOnce("hr-HR"));
   try { return await recognizeOnce(lang); }
   catch (err) {
-    // Safari meldet eine nicht unterstützte Sprache oft als „service-not-allowed“ – dann ebenfalls Kroatisch probieren
-    if (lang === "sr-RS" && (err === "language-not-supported" || (IS_IOS && err === "service-not-allowed")))
-      return (await recognizeOnce("hr-HR")).map(a => a.replace(/ije/g, "e"));
+    if (lang === "sr-RS" && err === "language-not-supported") return fromHr(await recognizeOnce("hr-HR"));
     throw err;
   }
 }
@@ -165,12 +167,20 @@ function recognizeOnce(lang) {
     stopSpeech();
     try { activeRec && activeRec.abort(); } catch (e) {}
     const r = new SR(); activeRec = r;
-    r.lang = lang; r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
-    let done = false;
-    r.onresult = e => { done = true; resolve(Array.from(e.results[0]).map(a => a.transcript)); };
-    r.onerror = e => { done = true; reject(e.error || "error"); };
-    r.onend = () => { if (!done) reject("no-speech"); };
-    try { r.start(); } catch (e) { reject("busy"); }
+    // Zwischenergebnisse an: Safari liefert oft kein „fertig“-Signal – dann nach kurzer Sprechpause selbst beenden
+    r.lang = lang; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
+    let done = false, latest = [], quiet = null;
+    const finish = () => { if (done) return; done = true; clearTimeout(quiet); clearTimeout(maxT); try { r.stop(); } catch (e) {} latest.length ? resolve(latest) : reject("no-speech"); };
+    const maxT = setTimeout(finish, 9000);
+    r.onresult = e => {
+      const res = e.results[e.results.length - 1];
+      latest = Array.from(res).map(a => a.transcript).filter(Boolean);
+      clearTimeout(quiet);
+      if (res.isFinal) finish(); else quiet = setTimeout(finish, 1300);
+    };
+    r.onerror = e => { if (done) return; if ((e.error === "no-speech" || e.error === "aborted") && latest.length) return finish(); done = true; clearTimeout(quiet); clearTimeout(maxT); reject(e.error || "error"); };
+    r.onend = () => finish();
+    try { r.start(); } catch (e) { done = true; clearTimeout(maxT); reject("busy"); }
   });
 }
 const ERR = {
