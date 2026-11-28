@@ -134,8 +134,13 @@ function getCtx() {
   if (actx.state === "suspended") actx.resume().catch(() => {});
   return actx;
 }
-// beim ersten Antippen freischalten (Apple verlangt dafür eine Berührung)
-document.addEventListener("pointerdown", () => getCtx(), { capture: true });
+// Ton beim Antippen freischalten: iPhone/iPad erlauben das nur in „touchend“/„click“ und erst nach einem
+// (stummen) Abspielvorgang. Bis dahin spielt die App über das normale Audio-Element ab.
+function unlockAudio() {
+  const ctx = getCtx(); if (!ctx || ctx.__unlocked) return;
+  try { const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0); ctx.__unlocked = true; } catch (e) {}
+}
+for (const ev of ["touchend", "click", "keydown"]) document.addEventListener(ev, unlockAudio, { capture: true });
 function recId(text, who) { if (typeof AUDIO === "undefined") return null; const tag = who || CUR_VOICE; return AUDIO[tag + "|" + text] || AUDIO[(tag === "f" ? "m" : "f") + "|" + text] || null; }
 function loadBuf(id) {
   const ctx = getCtx(); if (!ctx) return Promise.reject("no-ctx");
@@ -154,7 +159,7 @@ function audioFor(id) {
   if (!a) { a = new Audio("audio/" + id); a.preload = "auto"; audioCache.set(id, a); if (audioCache.size > 40) audioCache.delete(audioCache.keys().next().value); }
   return a;
 }
-function preloadSay(text, who) { const id = recId(text, who); if (id) loadBuf(id).catch(() => audioFor(id).load()); }
+function preloadSay(text, who) { const id = recId(text, who); if (!id) return; audioFor(id).load(); if (actx) loadBuf(id).catch(() => {}); }
 function playEl(id, text, lang, slow, rate) {
   const a = audioFor(id); audioEl = a; try { a.currentTime = 0; } catch (e) {}
   a.preservesPitch = true; a.playbackRate = rate;
@@ -167,9 +172,12 @@ function say(text, lang = "sr", slow = false, who) {
     if (id) {
       const rate = slow ? 0.7 : Math.min(1.3, Math.max(0.6, S.rate / 0.85));
       // normales Tempo: Web Audio (sofort); langsam: Audio-Element (hält die Tonhöhe)
-      if (Math.abs(rate - 1) < 0.02 && getCtx()) {
+      const ctx = actx;
+      if (Math.abs(rate - 1) < 0.02 && ctx && ctx.state === "running") {
         const token = {}; sayToken = token;
         if (bufReady.has(id)) { playBuf(bufReady.get(id)); return; }
+        const el = audioCache.get(id);
+        if (el && el.readyState >= 3) { playEl(id, text, lang, slow, rate); loadBuf(id).catch(() => {}); return; } // schon vorgeladen → sofort
         loadBuf(id).then(buf => { if (sayToken === token) playBuf(buf); }).catch(() => { if (sayToken === token) playEl(id, text, lang, slow, rate); });
         return;
       }
@@ -201,7 +209,7 @@ const canListen = !!(NATIVE || SR);
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const IOS_NOT_SAFARI = IS_IOS && /CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram/.test(navigator.userAgent);
 // Kein „nur in Safari“-Hinweis mehr: die Browser-Erkennung war unzuverlässig, und die Spracherkennung läuft inzwischen auch in anderen iPhone-Browsern
-const IOS_HELP = "Mikrofon oder Spracherkennung blockiert. Bitte in den iPhone-Einstellungen Mikrofon und „Diktierfunktion“ (Allgemein → Tastatur) erlauben und die Seite neu laden.";
+const IOS_HELP = "Die Spracherkennung ist auf diesem iPhone ausgeschaltet. Sie braucht Siri und Diktieren: Einstellungen → Siri → Siri einschalten und Einstellungen → Allgemein → Tastatur → Diktierfunktion einschalten. Danach die Seite neu laden.";
 let activeRec = null, nativeCb = null;
 window.__nativeSpeech = res => { const cb = nativeCb; nativeCb = null; cb && cb(res); };
 // Serbisch zuerst; kennt das Gerät kein Serbisch (z. B. iPhone), mit Kroatisch nochmal versuchen (fast gleiche Sprache, lateinische Schrift)
