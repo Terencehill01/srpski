@@ -85,6 +85,27 @@ function mascot(size = 110, mood = "happy") {
 
 // ---------- Flaggen: Serbien (Trikolore Rot-Blau-Weiß) und Deutschland (Schwarz-Rot-Gold) ----------
 const FLAG_COLORS = { rs: ["#C6363C", "#0C4076", "#FFFFFF"], de: ["#1A1A1A", "#DD0000", "#FFCE00"] };
+// Kleines Staatswappen Serbiens für die Flagge: Krone über rotem Schild mit weißem Doppeladler.
+// Lage wie in der offiziellen Staatsflagge: um 1/7 der Flaggenlänge zum Mast hin verschoben (Mitte x = 45 − 90/7 ≈ 32).
+function srbGrb() {
+  const L = "M31.4 25.2 L28.6 22.6 L26 22.9 L25.2 25 L26.6 25.6 L25.1 27.3 L26.7 27.9 L25.6 29.9 L27.6 30.1 L27.2 32 L29.6 31.4 L31 30.4 Z";
+  const tail = "M30.4 33.2 L33.6 33.2 L35 38.6 L32 37.2 L29 38.6 Z";
+  return `<g stroke-linejoin="round">
+    <path d="M25.6 17.6 L24.7 11.6 L28 13.6 L32 9.4 L36 13.6 L39.3 11.6 L38.4 17.6 Z" fill="#E8B930" stroke="#8C6A12" stroke-width=".7"/>
+    <circle cx="32" cy="8.9" r="1.1" fill="#E8B930" stroke="#8C6A12" stroke-width=".5"/>
+    <path d="M23.6 18.2 H40.4 V33.5 Q40.4 43.6 32 48 Q23.6 43.6 23.6 33.5 Z" fill="#C6363C" stroke="#E8B930" stroke-width="1.1"/>
+    <g fill="#fff">
+      <path d="${L}"/><path d="${L}" transform="matrix(-1 0 0 1 64 0)"/>
+      <ellipse cx="32" cy="29" rx="2.3" ry="4.8"/><path d="${tail}"/>
+      <path d="M31.2 25.5 L29.6 21.4 L30.6 20.9 L32 24.4 L33.4 20.9 L34.4 21.4 L32.8 25.5 Z"/>
+      <circle cx="29.7" cy="20.6" r="1.25"/><circle cx="34.3" cy="20.6" r="1.25"/>
+      <path d="M28.6 20.2 L27.3 20.9 L28.7 21.2 Z M35.4 20.2 L36.7 20.9 L35.3 21.2 Z"/>
+      <path d="M29.2 33.4 L28.4 36 L29.6 35.6 Z M34.8 33.4 L35.6 36 L34.4 35.6 Z"/>
+    </g>
+    <path d="M30.6 26.6 H33.4 V30.6 Q33.4 32.2 32 32.8 Q30.6 32.2 30.6 30.6 Z" fill="#C6363C"/>
+    <path d="M32 27 V32.4 M30.8 28.8 H33.2" stroke="#fff" stroke-width=".55"/>
+  </g>`;
+}
 function flag(country = "rs", w = 54) {
   const [a, b, c] = FLAG_COLORS[country], h = Math.round(w * 0.66);
   const label = country === "rs" ? "Serbische Flagge" : "Deutsche Flagge";
@@ -92,6 +113,7 @@ function flag(country = "rs", w = 54) {
     <defs><clipPath id="fc-${country}"><rect width="90" height="60" rx="8"/></clipPath>
     <linearGradient id="fs-${country}" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".15"/></linearGradient></defs>
     <g clip-path="url(#fc-${country})"><rect width="90" height="20" fill="${a}"/><rect y="20" width="90" height="20" fill="${b}"/><rect y="40" width="90" height="20" fill="${c}"/>
+    ${country === "rs" ? srbGrb() : ""}
     <rect width="90" height="60" fill="url(#fs-${country})"/></g>
     <rect x=".75" y=".75" width="88.5" height="58.5" rx="7.5" fill="none" stroke="rgba(0,0,0,.15)" stroke-width="1.5"/>
   </svg>`;
