@@ -41,7 +41,7 @@ const MODULES = [
       ["Laku noć", "Gute Nacht"],
       ["Doviđenja", "Auf Wiedersehen"],
       ["Hvala", "Danke"],
-      ["Hvala lepo", "Vielen Dank"],
+      ["Hvala lepo", "Danke schön"],
       ["Molim", "Bitte"],
       ["Izvinite", "Entschuldigung (Sie)"],
       ["Da", "Ja"],
