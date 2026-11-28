@@ -412,10 +412,10 @@ function viewHome() {
     h("div", { class: "next-top" }, svg(mascot(66, "cheer")), h("div", { class: "next-bub" }, h("b", null, greeting() + " "), say1)));
   if (nt) {
     card.append(
-      h("div", { class: "next-label" }, "Dein nächster Schritt"),
-      h("div", { class: "next-mod" }, nt.m.icon + " " + (nt.m.id === 0 ? "Grundlagen" : "Modul " + nt.m.id) + " · " + nt.m.title, stepDots(nt.m)),
-      h("div", { class: "next-title" }, STEP[nt.s][0] + " " + STEP[nt.s][1] + ": " + STEP_DESC[nt.s]),
-      h("div", { class: "next-meta" }, "⏱ ca. " + stepMinutes(nt.m, nt.s) + " Minuten"),
+      // schlicht: kleine Überzeile, ein klarer Titel, eine ruhige Infozeile – ohne Symbole
+      h("div", { class: "next-label" }, h("span", null, "Nächster Schritt"), stepDots(nt.m)),
+      h("div", { class: "next-title" }, STEP_DESC[nt.s]),
+      h("div", { class: "next-meta" }, nt.m.title + " · " + STEP[nt.s][1] + " · ca. " + stepMinutes(nt.m, nt.s) + " Min."),
       h("button", { class: "cta big", onclick: () => go("#/m/" + nt.m.id + "/" + nt.s) }, anyProgress ? "Weitermachen" : "Jetzt starten"));
   } else {
     card.append(h("div", { class: "next-title" }, "🏆 Du hast alle Module geschafft – čestitamo! Wiederhole deine Lieblingsthemen oder übe die Dialoge."));
