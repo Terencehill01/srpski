@@ -147,15 +147,16 @@ window.__nativeSpeech = res => { const cb = nativeCb; nativeCb = null; cb && cb(
 // Serbisch zuerst; kennt das Gerät kein Serbisch, mit Kroatisch (fast gleiche Sprache, lateinische Schrift).
 // iPhone/iPad: Apples Diktierfunktion kennt kein Serbisch – dort direkt Kroatisch.
 const fromHr = alts => alts.map(a => a.replace(/ije/g, "e"));
-async function recognize(lang = "sr-RS") {
-  if (IS_IOS && !NATIVE && lang === "sr-RS") return fromHr(await recognizeOnce("hr-HR"));
-  try { return await recognizeOnce(lang); }
+// targets: erwartete Antworten – passt ein Zwischenergebnis schon, wird sofort ausgewertet (kein Warten auf Pause)
+async function recognize(lang = "sr-RS", targets) {
+  if (IS_IOS && !NATIVE && lang === "sr-RS") return fromHr(await recognizeOnce("hr-HR", targets, true));
+  try { return await recognizeOnce(lang, targets); }
   catch (err) {
-    if (lang === "sr-RS" && err === "language-not-supported") return fromHr(await recognizeOnce("hr-HR"));
+    if (lang === "sr-RS" && err === "language-not-supported") return fromHr(await recognizeOnce("hr-HR", targets, true));
     throw err;
   }
 }
-function recognizeOnce(lang) {
+function recognizeOnce(lang, targets, hr) {
   return new Promise((resolve, reject) => {
     if (NATIVE) {
       stopSpeech();
@@ -176,7 +177,8 @@ function recognizeOnce(lang) {
       const res = e.results[e.results.length - 1];
       latest = Array.from(res).map(a => a.transcript).filter(Boolean);
       clearTimeout(quiet);
-      if (res.isFinal) finish(); else quiet = setTimeout(finish, 1300);
+      const hit = targets && targets.some(t => t && latest.some(a => sim(hr ? a.replace(/ije/g, "e") : a, t) >= PASS));
+      if (res.isFinal || hit) finish(); else quiet = setTimeout(finish, 700);
     };
     r.onerror = e => { if (done) return; if ((e.error === "no-speech" || e.error === "aborted") && latest.length) return finish(); done = true; clearTimeout(quiet); clearTimeout(maxT); reject(e.error || "error"); };
     r.onend = () => finish();
@@ -227,7 +229,7 @@ function micWidget(targets, onScore, opts = {}) {
     if (!(await micConsent())) { status.textContent = "Mikrofon nicht freigegeben – ohne Mikrofon kannst du ohne Sprechen weiter."; onScore && onScore(null, null, "not-allowed"); return; }
     btn.classList.add("live"); status.textContent = "Ich höre zu …"; out.innerHTML = "";
     try {
-      const alts = await recognize(opts.lang || "sr-RS");
+      const alts = await recognize(opts.lang || "sr-RS", opts.noDiff ? null : targets);
       let best = { s: -1, a: "", t: targets[0] };
       for (const a of alts) for (const t of targets) { const s = sim(a, t); if (s > best.s) best = { s, a, t }; }
       const heard = cyrToLat(best.a), s = best.s;
