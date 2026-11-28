@@ -121,12 +121,21 @@ function stopSpeech() {
   if (audioEl) { try { audioEl.pause(); } catch (e) {} audioEl = null; }
   if (NATIVE) { try { NATIVE.stop(); } catch (e) {} } else if (window.speechSynthesis) speechSynthesis.cancel();
 }
+// Aufnahmen vorladen, damit das nächste Wort ohne Ladepause startet
+const audioCache = new Map();
+function recId(text, who) { if (typeof AUDIO === "undefined") return null; const tag = who || CUR_VOICE; return AUDIO[tag + "|" + text] || AUDIO[(tag === "f" ? "m" : "f") + "|" + text] || null; }
+function audioFor(id) {
+  let a = audioCache.get(id);
+  if (!a) { a = new Audio("audio/" + id); a.preload = "auto"; audioCache.set(id, a); if (audioCache.size > 40) audioCache.delete(audioCache.keys().next().value); }
+  return a;
+}
+function preloadSay(text, who) { const id = recId(text, who); if (id) audioFor(id).load(); }
 function say(text, lang = "sr", slow = false, who) {
   stopSpeech();
   if (lang === "sr" && typeof AUDIO !== "undefined") {
-    const tag = who || CUR_VOICE, id = AUDIO[tag + "|" + text] || AUDIO[(tag === "f" ? "m" : "f") + "|" + text];
+    const id = recId(text, who);
     if (id) {
-      const a = new Audio("audio/" + id); audioEl = a;
+      const a = audioFor(id); audioEl = a; try { a.currentTime = 0; } catch (e) {}
       a.preservesPitch = true;
       a.playbackRate = slow ? 0.7 : Math.min(1.3, Math.max(0.6, S.rate / 0.85));
       a.play().catch(() => { if (audioEl === a) ttsSay(text, lang, slow); });
@@ -607,7 +616,8 @@ function viewLearn(m) {
       else { modState(m.id).learned = true; addXP(10); finishScreen(L, m, { title: "Wörter gelernt!", lines: [items.length + " neue Wörter & Sätze", "+10 Punkte"], next: nextAfter(m, "learn") }); }
     }, canListen);
     function unlock(txt) { btn.disabled = false; btn.textContent = txt; }
-    setTimeout(() => say(t), 300);
+    say(t); // sofort, ohne künstliche Pause
+    if (items[i + 1]) preloadSay(sr(items[i + 1]));
   }
   show();
   return L.root;
@@ -637,7 +647,7 @@ function viewSpeak(m) {
         else if (isTechErr(err)) { skip.disabled = false; skip.textContent = "Weiter ohne Sprechen"; }
       }));
     const skip = L.button(canListen ? "Erst richtig sprechen" : "Weiter ohne Sprechen", next, canListen);
-    if (!hide) setTimeout(() => say(t), 300);
+    if (!hide) say(t);
   }
   function next() { i++; show(); }
   show();
@@ -750,10 +760,10 @@ function viewQuiz(m) {
       if (q.type === "listen") {
         area.append(h("div", { class: "l-title" }, "Was hörst du?"),
           speaker(who, [speakBtn(t, "lg")]));
-        setTimeout(() => say(t), 350);
+        setTimeout(() => say(t), 80);
       } else if (q.type === "mcSD") {
         area.append(h("div", { class: "l-title" }, "Was bedeutet das?"), speaker(who, [h("b", { class: "bub-sr" }, t), " ", speakBtn(t, "sm")]));
-        setTimeout(() => say(t), 350);
+        setTimeout(() => say(t), 80);
       } else area.append(h("div", { class: "l-title" }, "Wie sagt man auf Serbisch?"), speaker(me(), [h("b", null, q.it.de)]));
       const btns = opts.map(o => h("button", { class: "opt" }, o));
       area.append(h("div", { class: "opts" }, btns));
@@ -770,7 +780,7 @@ function viewQuiz(m) {
         h("div", { class: "pic-q" }, h("b", null, t), speakBtn(t, "sm")));
       const btns = q.opts.map(o => h("button", { class: "pic-opt", "data-k": o.sr }, picEl(o.pic), h("span", null, o.de)));
       area.append(h("div", { class: "pic-grid" }, btns));
-      setTimeout(() => say(t), 350);
+      setTimeout(() => say(t), 80);
       selectable(btns, b => {
         const ok = b.dataset.k === q.it.sr; b.classList.add(ok ? "right" : "wrong");
         btns.forEach(x => { if (x.dataset.k === q.it.sr) x.classList.add("right"); });
@@ -841,7 +851,7 @@ function viewQuiz(m) {
           if (s >= PASS) { finished = true; result(true, null, "„" + t + "“"); }
           else if (tries >= 3) { finished = true; result(false, t); }
         }));
-      if (!hide) setTimeout(() => say(t), 350);
+      if (!hide) setTimeout(() => say(t), 80);
       // ohne funktionierende Spracherkennung zählt die Aufgabe nicht (weder richtig noch falsch)
       const nb = L.button("Weiter ohne Sprechen", () => { if (!finished) { finished = true; result(null); } });
       nb.classList.add("ghost"); nb.hidden = canListen;
