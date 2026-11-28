@@ -14,17 +14,17 @@
   --fs-xs: 13px; --fs-sm: 15px; --fs-md: 17px; --fs-lg: 20px; --fs-xl: 24px; --fs-xxl: 34px;
   /* Gewichte: Text 500, Hervorhebung 600, Überschriften & Buttons 700, Marke 800 */
   --r-sm: 12px; --r-md: 16px; --r-lg: 22px;
-  --primary: #1D5AA6; --primary-d: #164A8A; --primary-soft: #E8F0FB; --primary-ink: #1D5AA6;
+  --primary: #3A7EA8; --primary-d: #2C6690; --primary-soft: #E5F0F7; --primary-ink: #2C6A92; /* Blau aus dem Titelbild (Wasser/Himmel), ton in ton */
   --accent: #E0474F; --accent-d: #B8343B;
   --success: #2EA15A; --success-d: #23824A; --good-bg: #E2F5E9;
   --bad: #E0474F; --bad-bg: #FDE8E9;
   --gold: #F4B81C; --gold-d: #CF9A0C;
-  --bg: #F5F7FB; --card: #FFFFFF; --text: #1E2633; --text2: #445063; --muted: #7A8597; --line: #E3E8F0; --lock: #E7EBF1; --lock-d: #CDD5E0;
+  --bg: #F4F8FA; --card: #FFFFFF; --text: #1E2633; --text2: #445063; --muted: #7A8597; --line: #E3E8F0; --lock: #E7EBF1; --lock-d: #CDD5E0;
   --shadow: 0 2px 10px rgba(30, 60, 110, .07);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --primary: #4F8DE2; --primary-d: #3570C0; --primary-soft: #1C2C45; --primary-ink: #93BDF4;
+    --primary: #4C8FB8; --primary-d: #36739A; --primary-soft: #1B2D3A; --primary-ink: #9CCAE4;
     --good-bg: #173A25; --bad-bg: #3F1F22;
     --bg: #10151D; --card: #19212C; --text: #EEF2F7; --text2: #C6CFDB; --muted: #8D99AA; --line: #28323F; --lock: #28323F; --lock-d: #1C242F;
     --shadow: 0 2px 10px rgba(0, 0, 0, .25);
@@ -78,7 +78,7 @@ a.link-cta { text-decoration: none; text-align: center; line-height: 32px; }
 .gear { position: absolute; right: 12px; top: max(12px, env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.85); font-size: 20px; z-index: 2; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
 .mascot { filter: drop-shadow(0 3px 0 rgba(0,0,0,.10)); }
 
-.next-card { position: relative; z-index: 2; margin: -28px 16px 0; background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 8px 24px rgba(29,90,166,.12); }
+.next-card { position: relative; z-index: 2; margin: -28px 16px 0; background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 8px 24px rgba(58,126,168,.12); }
 .next-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .next-bub { flex: 1; background: var(--primary-soft); border-radius: 18px 18px 18px 4px; padding: 10px 14px; font-size: var(--fs-sm); font-weight: 500; color: var(--text2); }
 .next-bub b { color: var(--primary-ink); font-weight: 700; }
@@ -116,11 +116,11 @@ a.link-cta { text-decoration: none; text-align: center; line-height: 32px; }
 @media (prefers-color-scheme: dark) { .landmark-cap span { background: rgba(25,33,44,.85); } }
 .nodes { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .node-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
-.node { width: 70px; height: 64px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 27px; box-shadow: 0 6px 0 var(--primary-d), 0 8px 16px rgba(29,90,166,.25); transition: transform .1s; }
+.node { width: 70px; height: 64px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 27px; box-shadow: 0 6px 0 var(--primary-d), 0 8px 16px rgba(58,126,168,.25); transition: transform .1s; }
 .node:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--primary-d); }
 .node.done { background: var(--gold); color: #6B4E00; box-shadow: 0 6px 0 var(--gold-d), 0 8px 16px rgba(207,154,12,.25); font-weight: 800; }
 .node.lock { background: var(--lock); color: #9AA3AF; box-shadow: 0 6px 0 var(--lock-d); font-size: 21px; }
-.node.current { animation: bob 1.6s ease-in-out infinite; outline: 6px solid rgba(29,90,166,.18); outline-offset: 4px; }
+.node.current { animation: bob 1.6s ease-in-out infinite; outline: 6px solid rgba(58,126,168,.18); outline-offset: 4px; }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 .node-lbl { margin-top: 8px; font-size: var(--fs-sm); font-weight: 600; color: var(--text2); background: rgba(245,247,251,.85); padding: 0 8px; border-radius: 999px; }
 @media (prefers-color-scheme: dark) { .node-lbl { background: rgba(16,21,29,.8); } }
@@ -208,7 +208,7 @@ a.link-cta { text-decoration: none; text-align: center; line-height: 32px; }
 .bank { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .tile { background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r-sm); padding: 8px 14px; font-size: var(--fs-md); font-weight: 600; box-shadow: 0 3px 0 var(--line); }
 .inp { width: 100%; font-size: var(--fs-lg); font-weight: 500; padding: 12px 16px; border-radius: var(--r-md); border: 1.5px solid var(--line); background: var(--card); color: var(--text); }
-.inp:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(29,90,166,.12); }
+.inp:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(58,126,168,.12); }
 .keys { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .key { min-width: 44px; background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r-sm); padding: 6px 12px; font-size: var(--fs-lg); font-weight: 700; color: var(--primary-ink); box-shadow: 0 3px 0 var(--line); }
 
@@ -301,19 +301,19 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 /* Sticker-Schrift: weiß mit blauer Kontur – rund & kindlich */
 .hero2 .brand {
   margin-right: 52px; font-size: min(10.5vw, 67px); font-weight: 800; line-height: 1; letter-spacing: 0; color: #fff;
-  text-shadow: 2.5px 0 0 #1D5AA6, -2.5px 0 0 #1D5AA6, 0 2.5px 0 #1D5AA6, 0 -2.5px 0 #1D5AA6,
-    1.8px 1.8px 0 #1D5AA6, -1.8px 1.8px 0 #1D5AA6, 1.8px -1.8px 0 #1D5AA6, -1.8px -1.8px 0 #1D5AA6,
-    0 5px 0 #12305C, 2px 5px 0 #12305C, -2px 5px 0 #12305C;
+  text-shadow: 2.5px 0 0 #2C6A92, -2.5px 0 0 #2C6A92, 0 2.5px 0 #2C6A92, 0 -2.5px 0 #2C6A92,
+    1.8px 1.8px 0 #2C6A92, -1.8px 1.8px 0 #2C6A92, 1.8px -1.8px 0 #2C6A92, -1.8px -1.8px 0 #2C6A92,
+    0 5px 0 #1E4F6E, 2px 5px 0 #1E4F6E, -2px 5px 0 #1E4F6E;
 }
 .hero2 .brand-row { display: flex; align-items: center; gap: min(2.4vw, 15px); margin-top: min(2vw, 13px); }
 .hero2 .flags { display: inline-flex; align-items: center; gap: min(1.2vw, 8px); margin: 0; }
 .hero2 .flags .flag { width: min(8.5vw, 54px); height: auto; }
-.hero2 .flag-arrow { color: #fff; font-weight: 800; font-size: min(4vw, 26px); text-shadow: 0 1.5px 0 #1D5AA6; }
+.hero2 .flag-arrow { color: #fff; font-weight: 800; font-size: min(4vw, 26px); text-shadow: 0 1.5px 0 #2C6A92; }
 /* Untertitel ohne Umrandung: weiße Schrift mit feiner blauer Kontur */
 .hero2 .brand-sub {
   color: #fff; font-size: min(4.6vw, 29px); font-weight: 700; line-height: 1.1;
-  text-shadow: 1.5px 0 0 #1D5AA6, -1.5px 0 0 #1D5AA6, 0 1.5px 0 #1D5AA6, 0 -1.5px 0 #1D5AA6,
-    1px 1px 0 #1D5AA6, -1px 1px 0 #1D5AA6, 1px -1px 0 #1D5AA6, -1px -1px 0 #1D5AA6, 0 2.5px 0 #12305C;
+  text-shadow: 1.5px 0 0 #2C6A92, -1.5px 0 0 #2C6A92, 0 1.5px 0 #2C6A92, 0 -1.5px 0 #2C6A92,
+    1px 1px 0 #2C6A92, -1px 1px 0 #2C6A92, 1px -1px 0 #2C6A92, -1px -1px 0 #2C6A92, 0 2.5px 0 #1E4F6E;
 }
 /* Copyright ohne Umrandung, klein unten auf ruhigem Wasser zwischen Schiff und Segelboot */
 .hero2 .brand-copy { position: absolute; left: 61%; transform: translateX(-50%); bottom: 2.2%; margin: 0; white-space: nowrap;

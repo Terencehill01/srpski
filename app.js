@@ -765,7 +765,7 @@ function finishScreen(L, m, o) {
     o.lines.map(l => h("p", null, l)),
     h("div", { class: "fin-mod" }, (m.id === 0 ? "Grundlagen" : "Modul " + m.id) + " · " + m.title, stepDots(m)),
     nx ? h("div", { class: "fin-next" }, h("small", null, "Als Nächstes"), h("b", null, STEP[nx.s][0] + " " + (nx.m.id !== m.id ? nx.m.icon + " " + nx.m.title + " – " : "") + STEP[nx.s][1]), h("span", null, STEP_DESC[nx.s] + " · ca. " + stepMinutes(nx.m, nx.s) + " Min.")) : null));
-  if (o.passed !== false) L.body.append(h("div", { class: "confetti" }, Array.from({ length: 18 }, (_, k) => h("i", { style: `left:${k * 5.5}%;animation-delay:${(k % 6) * 0.15}s;background:${["#D63D45", "#1D5AA6", "#F2B705", "#8CC4EE"][k % 4]}` }))));
+  if (o.passed !== false) L.body.append(h("div", { class: "confetti" }, Array.from({ length: 18 }, (_, k) => h("i", { style: `left:${k * 5.5}%;animation-delay:${(k % 6) * 0.15}s;background:${["#D63D45", "#3A7EA8", "#F2B705", "#8CC4EE"][k % 4]}` }))));
   if (o.passed === false) {
     L.button("Nochmal versuchen", () => route());
   } else {
