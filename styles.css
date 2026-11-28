@@ -48,12 +48,12 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
 .card.center { align-items: center; }
 
 /* ---------- Buttons (einheitliche Höhe 52 px, ruhiger 3D-Effekt) ---------- */
-.cta { display: block; width: 100%; min-height: 52px; background: var(--primary); color: #fff; font-size: var(--fs-lg); font-weight: 700; border-radius: var(--r-md); padding: 10px 18px; box-shadow: 0 4px 0 var(--primary-d); transition: transform .08s, box-shadow .08s; }
-.cta:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--primary-d); }
-.cta:disabled { background: var(--lock); color: #A3ACB8; box-shadow: 0 4px 0 var(--lock-d); }
-.cta.big { min-height: 58px; font-size: 21px; }
+.cta { display: block; width: 100%; min-height: 52px; background: var(--primary); color: #fff; font-size: var(--fs-lg); font-weight: 700; border-radius: var(--r-md); padding: 10px 18px; box-shadow: 0 6px 16px rgba(58,126,168,.22); transition: transform .08s, box-shadow .08s; }
+.cta:active { transform: translateY(1px); box-shadow: 0 2px 8px rgba(58,126,168,.2); }
+.cta:disabled { background: var(--lock); color: #A3ACB8; box-shadow: none; }
+.cta.big { min-height: 56px; font-size: 19px; letter-spacing: .01em; }
 .cta.ghost { background: transparent; color: var(--muted); box-shadow: none; border: 1.5px solid var(--line); font-size: var(--fs-md); min-height: 46px; }
-.cta.danger { background: var(--accent); box-shadow: 0 4px 0 var(--accent-d); }
+.cta.danger { background: var(--accent); box-shadow: none; }
 a.link-cta { text-decoration: none; text-align: center; line-height: 32px; }
 .pill { background: var(--card); border: 1.5px solid var(--line); border-radius: 999px; padding: 8px 16px; font-size: var(--fs-sm); font-weight: 600; color: var(--text2); box-shadow: 0 2px 0 var(--line); }
 .link { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: var(--fs-sm); font-weight: 600; align-self: center; padding: 6px; }
@@ -379,3 +379,30 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 .sr-txt b { font-size: var(--fs-md); font-weight: 600; color: var(--text); }
 .sr-txt small { font-size: 13px; color: var(--muted); font-weight: 500; line-height: 1.25; }
 .sr-stat { flex: none; font-size: 13px; font-weight: 600; color: var(--primary-ink); }
+
+/* ---------- Minimalistischer Feinschliff (Startseite) ---------- */
+/* Hauptkarte: Ježko ohne Sprechblasen-Fläche, weniger Linien */
+.next-card { padding: 18px 18px 18px; box-shadow: 0 10px 30px rgba(30,60,90,.07); border-color: transparent; }
+.next-top { gap: 10px; margin-bottom: 14px; }
+.next-bub { background: none; padding: 0; border-radius: 0; font-size: var(--fs-sm); color: var(--muted); line-height: 1.35; }
+.next-bub b { color: var(--text); font-weight: 600; }
+.prog-mini { border-top: 0; padding-top: 0; margin-top: 18px; gap: 8px; }
+.pm-bar { height: 4px; }
+.path-title { margin: 30px 18px 4px; font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+/* aktuelles Modul als ruhige Karte */
+.unit.current-unit { background: var(--card); border-radius: var(--r-lg); overflow: hidden; box-shadow: 0 10px 30px rgba(30,60,90,.07); }
+.cu-head { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 16px 18px 6px; background: none; }
+.cu-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cu-txt small { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .09em; text-transform: uppercase; }
+.cu-txt b { font-size: var(--fs-xl); font-weight: 700; color: var(--text); line-height: 1.15; margin-top: 2px; }
+.cu-txt span { font-size: var(--fs-sm); color: var(--muted); font-weight: 500; }
+.cu-go { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--primary); background: var(--primary-soft); }
+.current-unit .unit-body { border-radius: 0; padding: 22px 0 14px; }
+/* Lern-Knoten: flach, mit weichem Schatten statt 3D-Kante */
+.node { width: 60px; height: 60px; font-size: 22px; box-shadow: 0 6px 16px rgba(58,126,168,.28); }
+.node:active { transform: scale(.96); box-shadow: 0 3px 8px rgba(58,126,168,.25); }
+.node.done { box-shadow: 0 4px 12px rgba(30,60,90,.08); }
+.node.lock { background: var(--card); color: #A3ACB8; box-shadow: 0 4px 12px rgba(30,60,90,.08); }
+.node.current { outline: 2px solid rgba(58,126,168,.35); outline-offset: 5px; }
+.node-lbl { margin-top: 8px; font-size: 13px; background: rgba(255,255,255,.8); }
+.urow { border-color: transparent; box-shadow: 0 4px 14px rgba(30,60,90,.05); }

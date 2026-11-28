@@ -413,14 +413,14 @@ function viewHome() {
     : streak >= 2 ? streak + " Tage in Folge – weiter so!"
     : "Weiter geht's.";
   const card = h("section", { class: "next-card" },
-    h("div", { class: "next-top" }, svg(mascot(52, "cheer")), h("div", { class: "next-bub" }, h("b", null, greeting() + " "), say1)));
+    h("div", { class: "next-top" }, svg(mascot(44, "cheer")), h("div", { class: "next-bub" }, h("b", null, greeting() + " "), say1)));
   const total = MODULES.reduce((n, m) => n + steps(m).length, 0);
   const doneN = MODULES.reduce((n, m) => n + steps(m).filter(s => stepDone(m, s)).length, 0);
   const pct = Math.round(doneN / total * 100);
   const curIdx = nt ? MODULES.indexOf(nt.m) : MODULES.length - 1;
   if (nt) {
     card.append(
-      h("div", { class: "next-label" }, h("span", null, "Nächster Schritt"), stepDots(nt.m)),
+      h("div", { class: "next-label" }, "Nächster Schritt"),
       h("div", { class: "next-title" }, STEP_DESC[nt.s]),
       h("div", { class: "next-meta" }, nt.m.title + " · " + STEP[nt.s][1] + " · ca. " + stepMinutes(nt.m, nt.s) + " Min."),
       h("button", { class: "cta big", onclick: () => go("#/m/" + nt.m.id + "/" + nt.s) }, anyProgress ? "Weitermachen" : "Jetzt starten"));
@@ -453,10 +453,11 @@ function viewHome() {
           : done && st.best ? h("span", { class: "u-end" }, stars(st.best)) : null));
       return;
     }
+    // aktuelles Modul: ruhige Karte – Titel als Text (kein farbiger Balken), darunter das Ortsbild mit den Schritten
     const unit = h("section", { class: "unit current-unit" });
-    unit.append(h("button", { class: "unit-head", onclick: () => go("#/m/" + m.id) },
-      h("div", null, h("small", null, label), h("b", null, m.title), h("span", null, m.sub)),
-      st.best ? h("span", { class: "unit-book" }, stars(st.best)) : null));
+    unit.append(h("button", { class: "cu-head", onclick: () => go("#/m/" + m.id) },
+      h("span", { class: "cu-txt" }, h("small", null, label), h("b", null, m.title), h("span", null, m.sub)),
+      h("span", { class: "cu-go" }, ico("next", 20))));
     const nodes = h("div", { class: "nodes" });
     const side = ui % 2 ? -1 : 1, offs = [0, 62, 88, 62];
     let prevDone = true;
