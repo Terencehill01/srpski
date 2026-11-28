@@ -66,14 +66,27 @@ function norm(s) {
   return cyrToLat(s).replace(/\d+/g, d => " " + num2sr(parseInt(d, 10)) + " ")
     .replace(/[.,!?;:¿¡"'„“”‚‘’()\-–—…]/g, " ").replace(/\s+/g, " ").trim();
 }
-function strip(s) { return norm(s).replace(/[čć]/g, "c").replace(/š/g, "s").replace(/ž/g, "z").replace(/đ/g, "dj"); }
+function strip(s) { return norm(s).toLowerCase().replace(/[čć]/g, "c").replace(/š/g, "s").replace(/ž/g, "z").replace(/đ/g, "dj"); }
 function lev(a, b) {
   const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
   let prev = Array.from({ length: n + 1 }, (_, j) => j);
   for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
   return prev[n];
 }
-function sim(a, b) { a = strip(a); b = strip(b); const L = Math.max(a.length, b.length); return L ? 1 - lev(a, b) / L : 1; }
+function simRaw(a, b) { const L = Math.max(a.length, b.length); return L ? 1 - lev(a, b) / L : 1; }
+// Lautähnlicher Vergleich (beide Seiten gleich behandelt): đ/dj/dž ≈ j, Auslaut b/p, d/t, g/k, z/s gleich,
+// kroatische Formen (hljeb, mlijeko, djeca) ≈ serbische (hleb, mleko, deca), stummes h am Anfang egal
+function phon(s) {
+  return strip(s).toLowerCase().replace(/ije/g, "e").replace(/([^aeiou\s])je/g, "$1e")
+    .replace(/dj|dz|gj/g, "j").replace(/ch/g, "h").replace(/^h|\sh/g, m => m.replace("h", ""))
+    .replace(/b(?=\s|$)/g, "p").replace(/d(?=\s|$)/g, "t").replace(/g(?=\s|$)/g, "k").replace(/z(?=\s|$)/g, "s");
+}
+function sim(a, b) {
+  let best = Math.max(simRaw(strip(a), strip(b)), simRaw(phon(a), phon(b)));
+  // Ziel ist ein einzelnes Wort: auch jedes einzelne gehörte Wort vergleichen („ja hleb“ → „hleb“)
+  if (!strip(b).includes(" ")) for (const w of strip(a).split(" ")) if (w) best = Math.max(best, simRaw(w, strip(b)), simRaw(phon(w), phon(b)));
+  return best;
+}
 const LAUT = { "č":"tsch","ć":"tch","š":"sch","ž":"zh","đ":"dj","c":"z","z":"s","s":"ß","v":"w","h":"ch" };
 function laut(s) {
   let o = "";
@@ -221,7 +234,7 @@ function wordDiff(target, spoken) {
 }
 function micWidget(targets, onScore, opts = {}) {
   const box = h("div", { class: "mic-box" });
-  const status = h("div", { class: "mic-status" }, IOS_NOT_SAFARI ? IOS_HELP : (opts.prompt || "Tippe & sprich"));
+  const status = h("div", { class: "mic-status" }, opts.prompt || "Tippe & sprich");
   const out = h("div", { class: "mic-out" });
   const btn = h("button", { class: "mic", onclick: start, "aria-label": "Sprechen" }, ico("mic", 34));
   box.append(btn, status, out);
@@ -572,6 +585,7 @@ function viewLearn(m) {
     L.prog(i / items.length); L.body.innerHTML = "";
     // schlicht: Bild · Wort und Übersetzung nebeneinander · eine ruhige Hilfszeile · ein Lautsprecher
     const help = [S.laut ? "[" + laut(t) + "]" : null, it.note].filter(Boolean).join("  ·  ");
+    let fails = 0;
     L.body.append(
       h("div", { class: "learn-card clean" },
         it.pic ? picEl(it.pic, "big") : null,
@@ -580,6 +594,7 @@ function viewLearn(m) {
         speakBtn(t, "soft")),
       micWidget([t], (s, heard, err) => {
         if (s != null && s >= PASS) { addXP(2); unlock(i < items.length - 1 ? "Weiter" : "Fertig"); }
+        else if (s != null && ++fails >= 3 && btn.disabled) unlock("Weiter – später nochmal üben");
         else if (isTechErr(err)) unlock("Weiter ohne Sprechen");
       }));
     const label = i < items.length - 1 ? "Weiter" : "Fertig";
@@ -607,14 +622,14 @@ function viewSpeak(m) {
     const it = items[i], t = sr(it);
     L.prog(i / items.length); L.combo(streak); L.body.innerHTML = "";
     const txt = h("b", { class: hide ? "hidden-txt" : "" }, t);
-    let counted = false;
+    let counted = false, fails = 0;
     L.body.append(h("div", { class: "l-title" }, hide ? "Sag es auf Serbisch" : "Sprich nach"),
       speaker(who, [h("div", null, it.pic && !isNumPic(it.pic) ? emo(it.pic, "emo-in") : null, it.de), h("div", { class: "bub-sr" }, txt, " ", speakBtn(t, "sm"))]),
       hide ? h("button", { class: "link", onclick: e => { txt.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Lösung zeigen") : null,
       micWidget([t], (s, heard, err) => {
         if (counted) return;
         if (s != null && s >= PASS) { counted = true; good++; streak++; L.combo(streak); L.sheet(true, pick(PRAISE), t, next); }
-        else if (s != null) streak = 0;
+        else if (s != null) { streak = 0; if (++fails >= 3) { skip.disabled = false; skip.textContent = "Weiter – später nochmal üben"; } }
         else if (isTechErr(err)) { skip.disabled = false; skip.textContent = "Weiter ohne Sprechen"; }
       }));
     const skip = L.button(canListen ? "Erst richtig sprechen" : "Weiter ohne Sprechen", next, canListen);
@@ -657,6 +672,7 @@ function viewDialog(m) {
     const t = lineSr(l);
     const hint = h("div", { class: "sr-mid" + (showHint ? "" : " hidden-txt") }, t);
     const cont = () => { bubble(l, true); i++; step(); };
+    let fails = 0;
     const skip = h("button", { class: "link", onclick: cont, hidden: canListen ? "" : null }, "Weiter ohne Sprechen →");
     L.foot.className = "lfoot tall"; L.foot.innerHTML = "";
     L.foot.append(h("div", { class: "reply" },
@@ -664,6 +680,7 @@ function viewDialog(m) {
       h("div", { class: "row center" }, showHint ? null : h("button", { class: "pill", onclick: e => { hint.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Tipp"), speakBtn(t, "", myVoice())),
       micWidget([t], (s, heard, err) => {
         if (s != null && s >= PASS) { addXP(3); setTimeout(cont, 800); }
+        else if (s != null && ++fails >= 3) { skip.hidden = false; skip.textContent = "Weiter – später nochmal üben →"; }
         else if (isTechErr(err)) skip.hidden = false;
       }),
       skip));
