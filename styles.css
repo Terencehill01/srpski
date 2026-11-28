@@ -293,7 +293,7 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 .legal p { margin: 6px 0; }
 
 /* ---------- Kopfbereich: Titel liegt im Himmel des Belgrad-Bilds (nichts im Bild wird verdeckt) ---------- */
-.hero2 { position: relative; background: #3CA8EC; overflow: hidden; }
+.hero2 { position: relative; background: #8CC3E2; overflow: hidden; }
 .hero-img { display: block; width: 100%; height: auto; aspect-ratio: 14 / 11; object-fit: cover; }
 .hero2 .gear { top: max(12px, calc(env(safe-area-inset-top) + 6px)); }
 /* Titel-Block: oberes Drittel = verlängerter Himmel */
