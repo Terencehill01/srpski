@@ -278,7 +278,7 @@ const MODULES = [
     ],
     phrases: [
       ["Koliko je sati?", "Wie spät ist es?"],
-      ["Sada je tri sata.", "Es ist jetzt drei Uhr."],
+      ["Sada su tri sata.", "Es ist jetzt drei Uhr."],
       ["Imaš li vremena sutra?", "Hast du morgen Zeit?"],
       ["Vidimo se u petak.", "Wir sehen uns am Freitag."],
       ["U koliko sati?", "Um wie viel Uhr?"],

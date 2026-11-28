@@ -755,7 +755,8 @@ function viewDialog(m) {
     chat.append(h("div", { class: "msg " + (mine ? "me" : "them") },
       svg(avatar(mine ? me() : who, 44, "talk")),
       h("div", { class: "msg-bub" }, h("small", null, mine ? "Du" : CAST[who].name), h("div", { class: "bub-sr" }, t, " ", speakBtn(t, "sm", mine ? myVoice() : undefined)), h("div", { class: "bub-de" }, l[2]))));
-    setTimeout(() => chat.lastChild.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+    // letzte Nachricht immer oberhalb des Antwortbereichs zeigen (der unten fest steht)
+    setTimeout(() => { const el = chat.lastChild; if (!el) return; el.style.scrollMarginBottom = ((L.foot.offsetHeight || 0) + 16) + "px"; el.scrollIntoView({ behavior: "smooth", block: "end" }); }, 80);
   }
   function step() {
     L.prog(i / lines.length);
@@ -777,6 +778,7 @@ function viewDialog(m) {
     let fails = 0;
     const skip = h("button", { class: "link", onclick: cont, hidden: canListen ? "" : null }, "Weiter ohne Sprechen →");
     L.foot.className = "lfoot tall"; L.foot.innerHTML = "";
+    setTimeout(() => { const el = chat.lastChild; if (el) { el.style.scrollMarginBottom = (L.foot.offsetHeight + 16) + "px"; el.scrollIntoView({ behavior: "smooth", block: "end" }); } }, 120);
     L.foot.append(h("div", { class: "reply" },
       h("div", { class: "q-label" }, "Deine Antwort auf Serbisch:"), h("div", { class: "de-mid" }, "„" + l[2] + "“"), hint,
       h("div", { class: "row center" }, showHint ? null : h("button", { class: "pill", onclick: e => { hint.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Tipp"), speakBtn(t, "", myVoice())),

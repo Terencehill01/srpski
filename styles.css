@@ -465,3 +465,20 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 
 /* Mikrofon startet noch (iPhone braucht kurz) */
 .mic.starting { opacity: .65; }
+
+/* ---------- Dialog & Sprechtraining auf kleinen Displays ---------- */
+@media (max-height: 700px) {
+  .lesson .scene-wrap.small { display: none; }          /* Szene weglassen – Platz für Frage und Antwort */
+  .lfoot.tall { max-height: 58vh; }
+  .reply { gap: 4px; }
+  .reply .q-label { font-size: 13px; }
+  .reply .de-mid { font-size: var(--fs-sm); }
+  .reply .sr-mid { font-size: var(--fs-md); }
+  .reply .snd { width: 40px; height: 40px; }
+  .spk-ava svg { width: 60px; height: 60px; }
+  .speaker .spk-bub { padding: 8px 12px; }
+}
+@media (max-height: 520px) {
+  .spk-ava svg { width: 48px; height: 48px; }
+  .lfoot.tall { max-height: 62vh; }
+}
