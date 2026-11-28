@@ -217,7 +217,7 @@ window.__nativeSpeech = res => { const cb = nativeCb; nativeCb = null; cb && cb(
 // iPhone/iPad: Apples Diktierfunktion kennt kein Serbisch – dort direkt Kroatisch.
 const fromHr = alts => alts.map(a => a.replace(/ije/g, "e"));
 // targets: erwartete Antworten – passt ein Zwischenergebnis schon, wird sofort ausgewertet (kein Warten auf Pause)
-let LAST_LANG = "sr-RS";
+let LAST_LANG = "sr-RS", onListening = null; // onListening: wird aufgerufen, sobald das Mikrofon wirklich aufnimmt
 async function recognize(lang = "sr-RS", targets) {
   LAST_LANG = lang;
   if (IS_IOS && !NATIVE && lang === "sr-RS") {
@@ -253,7 +253,10 @@ function recognizeOnce(lang, targets, hr) {
     let done = false, latest = [], quiet = null;
     const finish = () => { if (done) return; done = true; clearTimeout(quiet); clearTimeout(maxT); try { r.stop(); } catch (e) {} latest.length ? resolve(latest) : reject("no-speech"); };
     const maxT = setTimeout(finish, 9000);
+    // erst jetzt hört das Gerät wirklich zu (iPhone braucht dafür oft eine knappe Sekunde)
+    r.onaudiostart = () => { onListening && onListening(); };
     r.onresult = e => {
+      onListening && onListening();
       const res = e.results[e.results.length - 1];
       latest = Array.from(res).map(a => a.transcript).filter(Boolean);
       clearTimeout(quiet);
@@ -307,7 +310,10 @@ function micWidget(targets, onScore, opts = {}) {
   box.append(btn, status, out);
   async function start() {
     if (!(await micConsent())) { status.textContent = "Mikrofon nicht freigegeben – ohne Mikrofon kannst du ohne Sprechen weiter."; onScore && onScore(null, null, "not-allowed"); return; }
-    btn.classList.add("live"); status.textContent = "Ich höre zu …"; out.innerHTML = "";
+    // erst „Einen Moment …“, dann „Jetzt sprechen!“, sobald das Mikrofon wirklich läuft – sonst geht der Wortanfang verloren
+    btn.classList.add("starting"); status.textContent = "Einen Moment …"; out.innerHTML = "";
+    onListening = () => { btn.classList.remove("starting"); btn.classList.add("live"); status.textContent = "Jetzt sprechen!"; onListening = null; };
+    if (NATIVE) onListening(); else setTimeout(() => onListening && onListening(), 1500); // Rückfall, falls das Gerät kein Startsignal schickt
     try {
       const alts = await recognize(opts.lang || "sr-RS", opts.noDiff ? null : targets);
       let best = { s: -1, a: "", t: targets[0] };
@@ -323,7 +329,7 @@ function micWidget(targets, onScore, opts = {}) {
       status.textContent = ERR[err] || ("Fehler: " + err);
       if (IS_IOS) status.append(h("small", { class: "err-code" }, " (Code: " + err + ", " + LAST_LANG + ")"));
       onScore && onScore(null, null, err);
-    } finally { btn.classList.remove("live"); }
+    } finally { btn.classList.remove("live", "starting"); onListening = null; }
   }
   return box;
 }
