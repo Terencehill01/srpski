@@ -141,7 +141,15 @@ function unlockAudio() {
   try { const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0); ctx.__unlocked = true; } catch (e) {}
 }
 for (const ev of ["touchend", "click", "keydown"]) document.addEventListener(ev, unlockAudio, { capture: true });
-function recId(text, who) { if (typeof AUDIO === "undefined") return null; const tag = who || CUR_VOICE; return AUDIO[tag + "|" + text] || AUDIO[(tag === "f" ? "m" : "f") + "|" + text] || null; }
+// Aufnahmen, die laut automatischer Aussprache-Prüfung (ElevenLabs Speech-to-Text, 28.11.2026) falsch klingen
+// (z. B. „jaje“ wie „džaje“, „ime“ wie englisch „I'm“) → stattdessen die andere Stimme verwenden, bis sie neu aufgenommen sind
+const BAD_REC = new Set(["f|vi", "m|majka", "f|džem", "f|ime", "f|ona", "f|ja", "f|jaja", "f|jaje", "f|supa", "f|paradajz", "f|pijaca", "f|Prijatno!", "f|ti", "f|mi", "f|Udata sam."]);
+function recId(text, who) {
+  if (typeof AUDIO === "undefined") return null;
+  let tag = who || CUR_VOICE; const other = tag === "f" ? "m" : "f";
+  if (BAD_REC.has(tag + "|" + text) && AUDIO[other + "|" + text] && !BAD_REC.has(other + "|" + text)) tag = other;
+  return AUDIO[tag + "|" + text] || AUDIO[(tag === "f" ? "m" : "f") + "|" + text] || null;
+}
 function loadBuf(id) {
   const ctx = getCtx(); if (!ctx) return Promise.reject("no-ctx");
   if (!bufLoading.has(id)) bufLoading.set(id, fetch("audio/" + id).then(r => r.arrayBuffer())
