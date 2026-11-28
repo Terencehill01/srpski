@@ -83,6 +83,8 @@ function phon(s) {
 }
 function sim(a, b) {
   let best = Math.max(simRaw(strip(a), strip(b)), simRaw(phon(a), phon(b)));
+  // auseinandergerissene Erkennung („s rce“, „hle b“) zusammenziehen
+  best = Math.max(best, simRaw(strip(a).replace(/ /g, ""), strip(b).replace(/ /g, "")), simRaw(phon(a).replace(/ /g, ""), phon(b).replace(/ /g, "")));
   // Ziel ist ein einzelnes Wort: auch jedes einzelne gehörte Wort vergleichen („ja hleb“ → „hleb“)
   if (!strip(b).includes(" ")) for (const w of strip(a).split(" ")) if (w) {
     best = Math.max(best, simRaw(w, strip(b)), simRaw(phon(w), phon(b)));
@@ -118,27 +120,60 @@ let CUR_VOICE = "f", audioEl = null;
 const voiceOf = charId => (CAST[charId] && CAST[charId].g) || "f";
 const myVoice = () => S.gender === "f" ? "f" : "m";
 function stopSpeech() {
+  sayToken = null;
+  if (curSrc) { try { curSrc.stop(); } catch (e) {} curSrc = null; }
   if (audioEl) { try { audioEl.pause(); } catch (e) {} audioEl = null; }
   if (NATIVE) { try { NATIVE.stop(); } catch (e) {} } else if (window.speechSynthesis) speechSynthesis.cancel();
 }
-// Aufnahmen vorladen, damit das nächste Wort ohne Ladepause startet
-const audioCache = new Map();
+// Aufnahmen über Web Audio abspielen: einmal geladen und entpackt, startet ein Wort ohne jede Ladepause –
+// auch auf dem iPhone, das normale Audio-Elemente nicht vorlädt. Fallback: normales Audio-Element.
+let actx = null, curSrc = null, sayToken = null;
+const bufReady = new Map(), bufLoading = new Map(), audioCache = new Map();
+function getCtx() {
+  if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { actx = new C(); } catch (e) { return null; } }
+  if (actx.state === "suspended") actx.resume().catch(() => {});
+  return actx;
+}
+// beim ersten Antippen freischalten (Apple verlangt dafür eine Berührung)
+document.addEventListener("pointerdown", () => getCtx(), { capture: true });
 function recId(text, who) { if (typeof AUDIO === "undefined") return null; const tag = who || CUR_VOICE; return AUDIO[tag + "|" + text] || AUDIO[(tag === "f" ? "m" : "f") + "|" + text] || null; }
+function loadBuf(id) {
+  const ctx = getCtx(); if (!ctx) return Promise.reject("no-ctx");
+  if (!bufLoading.has(id)) bufLoading.set(id, fetch("audio/" + id).then(r => r.arrayBuffer())
+    .then(b => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)))
+    .then(buf => { bufReady.set(id, buf); if (bufReady.size > 60) { const k = bufReady.keys().next().value; bufReady.delete(k); bufLoading.delete(k); } return buf; })
+    .catch(e => { bufLoading.delete(id); throw e; }));
+  return bufLoading.get(id);
+}
+function playBuf(buf) {
+  const ctx = getCtx(); const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+  src.start(0); curSrc = src; src.onended = () => { if (curSrc === src) curSrc = null; };
+}
 function audioFor(id) {
   let a = audioCache.get(id);
   if (!a) { a = new Audio("audio/" + id); a.preload = "auto"; audioCache.set(id, a); if (audioCache.size > 40) audioCache.delete(audioCache.keys().next().value); }
   return a;
 }
-function preloadSay(text, who) { const id = recId(text, who); if (id) audioFor(id).load(); }
+function preloadSay(text, who) { const id = recId(text, who); if (id) loadBuf(id).catch(() => audioFor(id).load()); }
+function playEl(id, text, lang, slow, rate) {
+  const a = audioFor(id); audioEl = a; try { a.currentTime = 0; } catch (e) {}
+  a.preservesPitch = true; a.playbackRate = rate;
+  a.play().catch(() => { if (audioEl === a) ttsSay(text, lang, slow); });
+}
 function say(text, lang = "sr", slow = false, who) {
   stopSpeech();
   if (lang === "sr" && typeof AUDIO !== "undefined") {
     const id = recId(text, who);
     if (id) {
-      const a = audioFor(id); audioEl = a; try { a.currentTime = 0; } catch (e) {}
-      a.preservesPitch = true;
-      a.playbackRate = slow ? 0.7 : Math.min(1.3, Math.max(0.6, S.rate / 0.85));
-      a.play().catch(() => { if (audioEl === a) ttsSay(text, lang, slow); });
+      const rate = slow ? 0.7 : Math.min(1.3, Math.max(0.6, S.rate / 0.85));
+      // normales Tempo: Web Audio (sofort); langsam: Audio-Element (hält die Tonhöhe)
+      if (Math.abs(rate - 1) < 0.02 && getCtx()) {
+        const token = {}; sayToken = token;
+        if (bufReady.has(id)) { playBuf(bufReady.get(id)); return; }
+        loadBuf(id).then(buf => { if (sayToken === token) playBuf(buf); }).catch(() => { if (sayToken === token) playEl(id, text, lang, slow, rate); });
+        return;
+      }
+      playEl(id, text, lang, slow, rate);
       return;
     }
   }
@@ -204,7 +239,7 @@ function recognizeOnce(lang, targets, hr) {
       latest = Array.from(res).map(a => a.transcript).filter(Boolean);
       clearTimeout(quiet);
       const hit = targets && targets.some(t => t && latest.some(a => sim(hr ? a.replace(/ije/g, "e") : a, t) >= PASS));
-      if (res.isFinal || hit) finish(); else quiet = setTimeout(finish, 700);
+      if (res.isFinal || hit) finish(); else quiet = setTimeout(finish, 1100);
     };
     r.onerror = e => { if (done) return; if ((e.error === "no-speech" || e.error === "aborted") && latest.length) return finish(); done = true; clearTimeout(quiet); clearTimeout(maxT); reject(e.error || "error"); };
     r.onend = () => finish();
