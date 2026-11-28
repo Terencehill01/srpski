@@ -461,7 +461,6 @@ function viewHome() {
       let cls = "node " + s + (d ? " done" : "") + (avail ? "" : " lock");
       const isCur = avail && !d && !currentSet; if (isCur) { cls += " current"; currentSet = true; }
       nodes.append(h("div", { class: "node-wrap", style: "transform:translateX(" + side * offs[si % 4] + "px)" },
-        isCur ? h("div", { class: "start-tag" }, "Start") : null,
         h("button", { class: cls, "aria-label": STEP[s][1], onclick: () => avail ? go("#/m/" + m.id + "/" + s) : toast(open ? "Mach zuerst den vorherigen Schritt 🙂" : "🔒 Noch gesperrt") },
           h("span", null, d && s !== "quiz" ? "✓" : (avail ? STEP[s][0] : "🔒"))),
         h("div", { class: "node-lbl" }, STEP[s][1])));
