@@ -66,7 +66,7 @@ function norm(s) {
   return cyrToLat(s).replace(/\d+/g, d => " " + num2sr(parseInt(d, 10)) + " ")
     .replace(/[.,!?;:¿¡"'„“”‚‘’()\-–—…]/g, " ").replace(/\s+/g, " ").trim();
 }
-function strip(s) { return norm(s).toLowerCase().replace(/[čć]/g, "c").replace(/š/g, "s").replace(/ž/g, "z").replace(/đ/g, "dj"); }
+function strip(s) { return norm(s).toLowerCase().replace(/ß/g, "ss").replace(/[čć]/g, "c").replace(/š/g, "s").replace(/ž/g, "z").replace(/đ/g, "dj"); }
 function lev(a, b) {
   const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
   let prev = Array.from({ length: n + 1 }, (_, j) => j);
@@ -217,11 +217,18 @@ window.__nativeSpeech = res => { const cb = nativeCb; nativeCb = null; cb && cb(
 // iPhone/iPad: Apples Diktierfunktion kennt kein Serbisch – dort direkt Kroatisch.
 const fromHr = alts => alts.map(a => a.replace(/ije/g, "e"));
 // targets: erwartete Antworten – passt ein Zwischenergebnis schon, wird sofort ausgewertet (kein Warten auf Pause)
+let LAST_LANG = "sr-RS";
 async function recognize(lang = "sr-RS", targets) {
+  LAST_LANG = lang;
   if (IS_IOS && !NATIVE && lang === "sr-RS") {
     // iPhone: erst Kroatisch, bei Ablehnung Serbisch – erst wenn beides blockiert ist, kommt der Hinweis
-    try { return fromHr(await recognizeOnce("hr-HR", targets, true)); }
-    catch (err) { if (err === "service-not-allowed" || err === "language-not-supported") return await recognizeOnce("sr-RS", targets); throw err; }
+    const blocked = e => e === "service-not-allowed" || e === "language-not-supported";
+    try { LAST_LANG = "hr-HR"; return fromHr(await recognizeOnce("hr-HR", targets, true)); }
+    catch (err) { if (!blocked(err)) throw err; }
+    try { LAST_LANG = "sr-RS"; return await recognizeOnce("sr-RS", targets); }
+    catch (err) { if (!blocked(err)) throw err; }
+    // letzte Möglichkeit: die Sprache der Diktierfunktion (meist Deutsch) – verglichen wird dann mit der Lautschrift ([tschaj])
+    LAST_LANG = "de-DE"; return await recognizeOnce("de-DE", targets && targets.map(t => laut(t)));
   }
   try { return await recognizeOnce(lang, targets); }
   catch (err) {
@@ -304,7 +311,8 @@ function micWidget(targets, onScore, opts = {}) {
     try {
       const alts = await recognize(opts.lang || "sr-RS", opts.noDiff ? null : targets);
       let best = { s: -1, a: "", t: targets[0] };
-      for (const a of alts) for (const t of targets) { const s = sim(a, t); if (s > best.s) best = { s, a, t }; }
+      // mit deutscher Erkennung (iPhone-Ersatz) zusätzlich gegen die Lautschrift vergleichen: „Tschai“ ≈ [tschaj]
+      for (const a of alts) for (const t of targets) { const s = Math.max(sim(a, t), LAST_LANG === "de-DE" ? sim(a, laut(t)) : 0); if (s > best.s) best = { s, a, t }; }
       const heard = cyrToLat(best.a), s = best.s;
       if (!opts.noDiff) status.textContent = s >= PASS ? "Sehr gut – richtig!" : s >= 0.55 ? "Fast! Nochmal – du schaffst das." : "Hör noch mal genau hin und versuch es erneut.";
       else status.textContent = opts.prompt || "Tippe & sprich";
@@ -313,6 +321,7 @@ function micWidget(targets, onScore, opts = {}) {
       onScore && onScore(s, heard);
     } catch (err) {
       status.textContent = ERR[err] || ("Fehler: " + err);
+      if (IS_IOS) status.append(h("small", { class: "err-code" }, " (Code: " + err + ", " + LAST_LANG + ")"));
       onScore && onScore(null, null, err);
     } finally { btn.classList.remove("live"); }
   }
