@@ -69,7 +69,7 @@ a.link-cta { text-decoration: none; text-align: center; line-height: 32px; }
 .hero > .svgwrap:first-child { position: absolute; inset: auto 0 0 0; }
 .hero-title { position: absolute; left: 18px; right: 64px; top: max(16px, calc(env(safe-area-inset-top) + 8px)); }
 .flags { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.flags .flag { filter: drop-shadow(0 2px 0 rgba(0,0,0,.10)); border-radius: 8px; }
+.flags .flag { display: block; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
 .flag-arrow { font-size: 20px; font-weight: 700; color: var(--primary-d); }
 .brand { font-size: var(--fs-xxl); font-weight: 800; color: var(--primary-d); letter-spacing: -.015em; line-height: 1.05; }
 .brand-sub { font-size: var(--fs-lg); font-weight: 600; color: #1E2633; line-height: 1.2; }
@@ -307,8 +307,7 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 }
 .hero2 .brand-row { display: flex; align-items: center; gap: min(2.4vw, 15px); margin-top: min(2vw, 13px); }
 .hero2 .flags { display: inline-flex; align-items: center; gap: min(1.2vw, 8px); margin: 0; }
-.hero2 .flags svg { width: min(7vw, 45px); height: auto; }
-.hero2 .flags .flag { filter: drop-shadow(0 1.5px 0 rgba(13,40,80,.3)); }
+.hero2 .flags .flag { width: min(8.5vw, 54px); height: auto; }
 .hero2 .flag-arrow { color: #fff; font-weight: 800; font-size: min(4vw, 26px); text-shadow: 0 1.5px 0 #1D5AA6; }
 /* Untertitel ohne Umrandung: weiße Schrift mit feiner blauer Kontur */
 .hero2 .brand-sub {
