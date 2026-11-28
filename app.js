@@ -153,12 +153,11 @@ function stopAudio() {
 }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const canListen = !!(NATIVE || SR);
-// iPhone/iPad: Apple erlaubt die Spracherkennung im Browser nur in Safari (nicht in Chrome, Firefox oder In-App-Browsern)
+// iPhone/iPad erkennen (für die Hilfe-Meldung und Kroatisch als Ersatzsprache)
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const IOS_NOT_SAFARI = IS_IOS && /CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram/.test(navigator.userAgent);
-const IOS_HELP = IOS_NOT_SAFARI
-  ? "Auf dem iPhone funktioniert das Mikrofon nur in Safari. Kopiere den Link und öffne ihn in Safari."
-  : "Bitte Diktieren einschalten: Einstellungen → Allgemein → Tastatur → Diktierfunktion. Dann Seite neu laden.";
+// Kein „nur in Safari“-Hinweis mehr: die Browser-Erkennung war unzuverlässig, und die Spracherkennung läuft inzwischen auch in anderen iPhone-Browsern
+const IOS_HELP = "Mikrofon oder Spracherkennung blockiert. Bitte in den iPhone-Einstellungen Mikrofon und „Diktierfunktion“ (Allgemein → Tastatur) erlauben und die Seite neu laden.";
 let activeRec = null, nativeCb = null;
 window.__nativeSpeech = res => { const cb = nativeCb; nativeCb = null; cb && cb(res); };
 // Serbisch zuerst; kennt das Gerät kein Serbisch (z. B. iPhone), mit Kroatisch nochmal versuchen (fast gleiche Sprache, lateinische Schrift)
