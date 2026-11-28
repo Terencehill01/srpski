@@ -401,46 +401,58 @@ function viewHome() {
         h("span", { class: "brand-sub" }, "Sprich Serbisch"))),
     h("div", { class: "brand-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr")));
 
-  // Karte „Dein nächster Schritt“
+  // Eine Hauptkarte: Ježko (kurz) · nächster Schritt · Button · dezenter Gesamtfortschritt
   const nt = nextTask(), anyProgress = MODULES.some(m => steps(m).some(s => stepDone(m, s)));
   const streak = activeStreak(), today = learnedToday();
-  const say1 = !anyProgress ? "Ich bin Ježko und begleite dich. Fang einfach hier an – es dauert nur ein paar Minuten."
-    : today ? "Super, heute hast du schon gelernt! Noch ein Schritt?"
-    : streak ? "Schön, dass du wieder da bist! Mach heute weiter, damit deine Serie hält."
-    : "Schön, dass du wieder da bist! Weiter geht's genau da, wo du aufgehört hast.";
+  const say1 = !anyProgress ? "Ich bin Ježko. Fang einfach hier an – es dauert nur ein paar Minuten."
+    : today ? "Heute schon gelernt – noch ein Schritt?"
+    : streak >= 2 ? streak + " Tage in Folge – weiter so!"
+    : "Weiter geht's.";
   const card = h("section", { class: "next-card" },
-    h("div", { class: "next-top" }, svg(mascot(66, "cheer")), h("div", { class: "next-bub" }, h("b", null, greeting() + " "), say1)));
+    h("div", { class: "next-top" }, svg(mascot(52, "cheer")), h("div", { class: "next-bub" }, h("b", null, greeting() + " "), say1)));
+  const total = MODULES.reduce((n, m) => n + steps(m).length, 0);
+  const doneN = MODULES.reduce((n, m) => n + steps(m).filter(s => stepDone(m, s)).length, 0);
+  const pct = Math.round(doneN / total * 100);
+  const curIdx = nt ? MODULES.indexOf(nt.m) : MODULES.length - 1;
   if (nt) {
     card.append(
-      // schlicht: kleine Überzeile, ein klarer Titel, eine ruhige Infozeile – ohne Symbole
       h("div", { class: "next-label" }, h("span", null, "Nächster Schritt"), stepDots(nt.m)),
       h("div", { class: "next-title" }, STEP_DESC[nt.s]),
       h("div", { class: "next-meta" }, nt.m.title + " · " + STEP[nt.s][1] + " · ca. " + stepMinutes(nt.m, nt.s) + " Min."),
       h("button", { class: "cta big", onclick: () => go("#/m/" + nt.m.id + "/" + nt.s) }, anyProgress ? "Weitermachen" : "Jetzt starten"));
   } else {
-    card.append(h("div", { class: "next-title" }, "🏆 Du hast alle Module geschafft – čestitamo! Wiederhole deine Lieblingsthemen oder übe die Dialoge."));
+    card.append(h("div", { class: "next-title" }, "Du hast alle Module geschafft – čestitamo! Wiederhole deine Lieblingsthemen oder übe die Dialoge."));
   }
-  // Fortschritt in klaren Worten
-  const total = MODULES.reduce((n, m) => n + steps(m).length, 0);
-  const doneN = MODULES.reduce((n, m) => n + steps(m).filter(s => stepDone(m, s)).length, 0);
-  const pct = Math.round(doneN / total * 100);
-  const prog = h("section", { class: "prog-card" },
-    h("div", { class: "pc-row" }, h("b", null, "Dein Fortschritt"), h("span", null, pct + " % geschafft")),
-    h("div", { class: "pbar" }, h("div", { style: "width:" + Math.max(pct, 2) + "%" })),
-    h("div", { class: "pc-facts" },
-      h("span", { class: today ? "ok" : "" }, today ? "✅ Tagesziel erreicht" : "🎯 Tagesziel: 1 Schritt"),
-      streak >= 1 ? h("span", null, "🔥 " + (streak === 1 ? "1 Tag" : streak + " Tage") + " in Folge") : null));
+  card.append(h("div", { class: "prog-mini" },
+    h("div", { class: "pm-row" }, h("span", null, "Station " + (curIdx + 1) + " von " + MODULES.length), h("span", null, pct + " % geschafft")),
+    h("div", { class: "pm-bar" }, h("div", { style: "width:" + Math.max(pct, 2) + "%" }))));
 
-  wrap.append(card, prog, h("h2", { class: "sec path-title" }, "Dein Lernweg"));
+  wrap.append(card, h("h2", { class: "sec path-title" }, "Dein Lernweg"));
 
+  // Lernweg: erledigte Module schmal mit Häkchen · aktuelles Modul groß mit Bild · kommende schmal (das nächste mit Bild-Vorschau)
   const path = h("div", { class: "path" });
   let currentSet = false;
+  const curM = nt ? nt.m : null;
   MODULES.forEach((m, ui) => {
     const open = unlocked(m), st = S.mods[m.id] || {};
-    const unit = h("section", { class: "unit" + (open ? "" : " locked") });
-    unit.append(h("button", { class: "unit-head", onclick: () => open ? go("#/m/" + m.id) : toast("🔒 Schließe zuerst das vorherige Modul ab (Test mind. 70 %).") },
-      h("div", null, h("small", null, m.id === 0 ? "Grundlagen" : "Modul " + m.id), h("b", null, m.icon + " " + m.title), h("span", null, m.sub)),
-      h("span", { class: "unit-book" }, open ? (st.best ? stars(st.best) : "📘") : "🔒")));
+    const allDone = steps(m).every(s => stepDone(m, s));
+    const lmIdx = ui % LANDMARKS.length, lmSrc = "images/lm-" + String(lmIdx + 1).padStart(2, "0") + ".jpg";
+    const label = m.id === 0 ? "Grundlagen" : "Modul " + m.id;
+    if (m !== curM) {
+      const isNext = curM && ui === curIdx + 1;
+      const done = allDone && open;
+      path.append(h("button", { class: "urow" + (done ? " done" : "") + (open ? "" : " lock") + (isNext ? " next" : ""),
+        onclick: () => open ? go("#/m/" + m.id) : toast("🔒 Schließe zuerst das vorherige Modul ab (Test mind. 70 %).") },
+        h("span", { class: "u-ico" }, done ? "✓" : open ? String(ui + 1) : "🔒"),
+        h("span", { class: "u-txt" }, h("small", null, isNext ? "Als Nächstes · " + label : label), h("b", null, m.title)),
+        isNext ? h("img", { class: "u-thumb", src: lmSrc, alt: "", loading: "lazy", decoding: "async" })
+          : done && st.best ? h("span", { class: "u-end" }, stars(st.best)) : null));
+      return;
+    }
+    const unit = h("section", { class: "unit current-unit" });
+    unit.append(h("button", { class: "unit-head", onclick: () => go("#/m/" + m.id) },
+      h("div", null, h("small", null, label), h("b", null, m.icon + " " + m.title), h("span", null, m.sub)),
+      h("span", { class: "unit-book" }, st.best ? stars(st.best) : "📘")));
     const nodes = h("div", { class: "nodes" });
     const side = ui % 2 ? -1 : 1, offs = [0, 62, 88, 62];
     let prevDone = true;
@@ -456,8 +468,8 @@ function viewHome() {
       prevDone = d;
     });
     const deco = h("div", { class: "unit-deco " + (side > 0 ? "left" : "right") }, svg(avatar(partnerOf(m.id), 84, "happy", false)));
-    const lm = LANDMARKS[ui % LANDMARKS.length];
-    unit.append(h("div", { class: "unit-body" }, h("div", { class: "landmark" }, h("img", { src: "images/lm-" + String(ui % LANDMARKS.length + 1).padStart(2, "0") + ".jpg", alt: "", loading: "lazy", decoding: "async" })), deco, nodes,
+    const lm = LANDMARKS[lmIdx];
+    unit.append(h("div", { class: "unit-body" }, h("div", { class: "landmark" }, h("img", { src: lmSrc, alt: "", decoding: "async" })), deco, nodes,
       h("div", { class: "landmark-cap" }, h("span", null, "📍 " + lm.name))));
     path.append(unit);
   });

@@ -98,7 +98,8 @@ a.link-cta { text-decoration: none; text-align: center; line-height: 32px; }
 .path-title { margin: 24px 16px 4px; }
 
 /* ---------- Lernpfad ---------- */
-.path { padding: 8px 16px; display: flex; flex-direction: column; gap: 20px; }
+.path { padding: 8px 16px; display: flex; flex-direction: column; gap: 10px; }
+.path .current-unit { margin: 10px 0; }
 .unit-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; background: var(--primary); color: #fff; border-radius: var(--r-lg); padding: 14px 18px; box-shadow: 0 4px 0 var(--primary-d); }
 .unit-head small { display: block; font-size: var(--fs-xs); font-weight: 600; opacity: .8; letter-spacing: .03em; }
 .unit-head b { display: block; font-size: var(--fs-lg); font-weight: 700; line-height: 1.2; }
@@ -318,3 +319,21 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 .hero2 .brand-copy { position: absolute; left: 61%; transform: translateX(-50%); bottom: 2.2%; margin: 0; white-space: nowrap;
   color: #fff; font-size: min(2.9vw, 15px); font-weight: 600; text-shadow: 0 1px 2px rgba(10,40,80,.55); }
 .hero2 + .next-card { margin-top: 14px; }
+
+/* ---------- Hauptkarte: dezenter Gesamtfortschritt ---------- */
+.prog-mini { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; }
+.pm-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--muted); }
+.pm-bar { height: 6px; background: var(--lock); border-radius: 999px; overflow: hidden; }
+.pm-bar > div { height: 100%; background: var(--primary); border-radius: 999px; transition: width .5s; }
+/* ---------- Lernweg: schmale Zeilen für erledigte und kommende Module ---------- */
+.urow { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r-md); padding: 10px 14px; min-height: 56px; }
+.urow .u-ico { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 15px; font-weight: 700; background: var(--primary-soft); color: var(--primary-ink); }
+.urow.done .u-ico { background: var(--primary); color: #fff; }
+.urow.lock .u-ico { background: var(--lock); font-size: 13px; }
+.urow .u-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.urow small { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.urow b { font-size: var(--fs-md); font-weight: 600; color: var(--text); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.urow.lock b { color: var(--muted); }
+.urow .u-end { flex: none; color: var(--gold-d); font-size: 14px; letter-spacing: 1px; }
+.urow .u-thumb { flex: none; width: 66px; height: 46px; border-radius: 10px; object-fit: cover; object-position: center bottom; opacity: .75; }
+.urow.next { border-color: var(--primary-soft); }
