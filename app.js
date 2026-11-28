@@ -377,7 +377,10 @@ async function startApp() {
   lastCheck = Date.now();
   if (cfg.gesperrt) return gateScreen("locked", cfg);
   if (cfg.mindestVersion && APP_BUILD < cfg.mindestVersion) return gateScreen("update", cfg);
-  APP_READY = true; route();
+  APP_READY = true;
+  // Jeder Start beginnt von vorne: Willkommen → Startseite (nicht mitten in einer alten Lektion)
+  if (!location.hash.startsWith("#/recht")) history.replaceState(null, "", location.pathname + location.search);
+  route();
 }
 window.addEventListener("online", () => { if (!APP_READY) startApp(); });
 // Bei längerer Pause (App im Hintergrund) erneut prüfen, ob die App gesperrt wurde
@@ -411,9 +414,14 @@ async function micConsent() {
 }
 
 // ---------- Willkommen: Zustimmung ab 13 Jahren ----------
+let WELCOME_SHOWN = false;
 function viewWelcome() {
-  const chk = h("input", { type: "checkbox", id: "agree" });
-  const btn = h("button", { class: "cta", disabled: "", onclick: () => { S.legal = LEGAL_VERSION; S.legalDate = new Date().toISOString(); save(); go("#/"); } }, "Los geht's");
+  const agreed = S.legal === LEGAL_VERSION;  // schon einmal bestätigt → Häkchen bleibt gesetzt
+  const chk = h("input", { type: "checkbox", id: "agree", checked: agreed ? "" : null });
+  const btn = h("button", { class: "cta", disabled: agreed ? null : "", onclick: () => {
+    if (!agreed) { S.legal = LEGAL_VERSION; S.legalDate = new Date().toISOString(); save(); }
+    WELCOME_SHOWN = true; go("#/");
+  } }, "Los geht's");
   chk.addEventListener("change", () => btn.disabled = !chk.checked);
   return h("div", { class: "welcome" }, h("div", { class: "kilim-band welcome-band", "aria-hidden": "true" }),
     h("div", { class: "flags" }, svg(flag("rs", 46)), h("span", { class: "flag-arrow" }, "⇄"), svg(flag("de", 46))),
@@ -457,7 +465,8 @@ function route() {
   const p = (location.hash.slice(2) || "").split("/");
   const app = $app(); app.innerHTML = ""; window.scrollTo(0, 0);
   if (p[0] === "recht") { document.body.classList.remove("in-lesson"); return app.append(viewLegal(p[1])); }
-  if (S.legal !== LEGAL_VERSION) { document.body.classList.remove("in-lesson"); return app.append(viewWelcome()); }
+  // Bei jedem Öffnen der App zuerst der Willkommensbildschirm (Fortschritt bleibt erhalten)
+  if (S.legal !== LEGAL_VERSION || !WELCOME_SHOWN) { document.body.classList.remove("in-lesson"); return app.append(viewWelcome()); }
   document.body.classList.toggle("in-lesson", p[0] === "m" && !!p[2]);
   if (p[0] === "m") {
     const m = MODULES.find(x => x.id === +p[1]); if (!m) return go("#/");
