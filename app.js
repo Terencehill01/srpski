@@ -209,7 +209,7 @@ const canListen = !!(NATIVE || SR);
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const IOS_NOT_SAFARI = IS_IOS && /CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram/.test(navigator.userAgent);
 // Kein „nur in Safari“-Hinweis mehr: die Browser-Erkennung war unzuverlässig, und die Spracherkennung läuft inzwischen auch in anderen iPhone-Browsern
-const IOS_HELP = "Die Spracherkennung ist auf diesem iPhone ausgeschaltet. Sie braucht Siri und Diktieren: Einstellungen → Siri → Siri einschalten und Einstellungen → Allgemein → Tastatur → Diktierfunktion einschalten. Danach die Seite neu laden.";
+const IOS_HELP = "Safari darf die Spracherkennung nicht nutzen. Bitte einschalten: Einstellungen → Datenschutz & Sicherheit → Spracherkennung → Safari. Danach die Seite neu laden.";
 let activeRec = null, nativeCb = null;
 window.__nativeSpeech = res => { const cb = nativeCb; nativeCb = null; cb && cb(res); };
 // Serbisch zuerst; kennt das Gerät kein Serbisch (z. B. iPhone), mit Kroatisch nochmal versuchen (fast gleiche Sprache, lateinische Schrift)
