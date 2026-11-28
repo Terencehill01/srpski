@@ -252,6 +252,59 @@ function scene(modId, gender) {
   const people = ids.map((id, i) => `<svg x="${pos[i][0]}" y="${pos[i][1]}" width="100" height="104" viewBox="0 0 100 100">${avatarG(id, "happy")}</svg>`).join("");
   return `<svg class="scene" viewBox="0 0 360 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs><pattern id="wood" width="40" height="20" patternUnits="userSpaceOnUse"><rect width="40" height="20" fill="#8B5E3C"/><path d="M0 10 h40" stroke="#6B4A33"/></pattern></defs>
-    <rect width="360" height="170" fill="${sc.bg}"/>${(PROPS[sc.props] || (() => ""))()}${people}</svg>`;
+    <rect width="360" height="170" fill="${sc.bg}"/>${sceneEmojis((PROPS[sc.props] || (() => ""))())}${people}</svg>`;
 }
 function partnerOf(modId) { const sc = SCENE[modId] || SCENE[1]; return sc.cast.find(c => c !== "ti") || "ana"; }
+
+// ---------- Einheitliche Linien-Symbole für die Bedienung (statt bunter Emojis) ----------
+// 24er-Raster, 2 px Strich, runde Enden – Farbe kommt über currentColor aus dem CSS.
+const ICONS = {
+  book: '<path d="M12 6.5C10.3 5.2 8 4.5 5 4.5H3.5v14H5c3 0 5.3.7 7 2 1.7-1.3 4-2 7-2h1.5v-14H19c-3 0-5.3.7-7 2z"/><path d="M12 6.5v14"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
+  chat: '<path d="M4 5.5h16v10H10l-4.5 4v-4H4z"/><path d="M8 10.5h8"/>',
+  trophy: '<path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6H4.5v1.5A3 3 0 0 0 7.7 10.5M16.5 6h3v1.5a3 3 0 0 1-3.2 3M12 13.5V17M8.5 20h7l-1-3h-5z"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  volume: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  slow: '<path d="M3 15.5C3 10.5 6.6 7.5 11 7.5s8 3 8 8z"/><path d="M19 13h1.5a2 2 0 0 0 0-4H19.5a2 2 0 0 0-1.6.8M6 15.5v3M15.5 15.5v3M7 15.5l2-4h4l2 4M3 15.5H1.8"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.5"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  pin: '<path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 0 0-13 0c0 5 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  bulb: '<path d="M9 17.5h6M10 20.5h4M8.5 14.5a6 6 0 1 1 7 0c-.8.6-1 1.3-1 2v1h-5v-1c0-.7-.2-1.4-1-2z"/>',
+  ear: '<path d="M7 9a5 5 0 0 1 10 0c0 3-2.5 4-3 6.5-.4 2.3-1.8 3.5-3.5 3.5A2.5 2.5 0 0 1 8 16.5"/><path d="M10 9.5a2 2 0 0 1 4 0c0 1.5-1.5 2-1.5 3"/>',
+  flame: '<path d="M12 21a6 6 0 0 0 6-6c0-4-3-5.5-3.5-9.5C12 7 9.5 9.5 9.5 12 8 11.5 7.5 10 7.5 9 6.5 10.5 6 12.5 6 15a6 6 0 0 0 6 6z"/>',
+  wifi: '<path d="M3 9a13 13 0 0 1 18 0M6 12.5a8.5 8.5 0 0 1 12 0M9 16a4 4 0 0 1 6 0"/><circle cx="12" cy="19" r=".6"/>',
+  doc: '<path d="M6.5 3.5h7l4 4v13h-11z"/><path d="M13.5 3.5v4h4M9 12h6M9 15.5h6"/>',
+  shield: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/>',
+  star: '<path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>',
+  next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+};
+function icoSvg(name, size = 22) {
+  return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+}
+
+// ---------- Einheitliche Wort-Bilder: Fluent Emoji (Flat) statt Geräte-Emojis ----------
+function emojiKey(e) { return [...e].map(c => c.codePointAt(0).toString(16)).filter(x => x !== "fe0f").join("-"); }
+function emojiSrc(e) {
+  if (!e) return null;
+  if (e === "🇷🇸") return "images/flag-rs.svg";
+  if (e === "🇩🇪") return "images/flag-de.svg";
+  const k = emojiKey(e);
+  return typeof EMOJI_SET !== "undefined" && EMOJI_SET.has(k) ? "images/emoji/" + k + ".svg" : null;
+}
+function emojiHtml(e, cls = "emo") {
+  const src = emojiSrc(e);
+  return src ? `<img class="${cls}" src="${src}" alt="" draggable="false">` : `<span class="${cls} emo-txt">${e}</span>`;
+}
+// Emojis in SVG-Szenen (<text …>🥐🥖</text>) durch die einheitlichen Bilder ersetzen
+function sceneEmojis(svgStr) {
+  return svgStr.replace(/<text x="([\d.]+)" y="([\d.]+)" font-size="([\d.]+)"( text-anchor="middle")?>([^<]+)<\/text>/g, (all, x, y, fs, mid, txt) => {
+    const parts = [...txt.matchAll(/\p{Extended_Pictographic}(?:️)?(?:‍\p{Extended_Pictographic}️?)*| /gu)].map(m => m[0]);
+    if (!parts.length || parts.some(p => p !== " " && !emojiSrc(p))) return all;
+    const s = +fs * 1.05, gap = +fs * 0.15, w = parts.reduce((n, p) => n + (p === " " ? s * 0.4 : s + gap), -gap);
+    let cx = mid ? +x - w / 2 : +x;
+    const top = +y - +fs * 0.92;
+    return parts.map(p => { if (p === " ") { cx += s * 0.4; return ""; } const r = `<image href="${emojiSrc(p)}" x="${cx.toFixed(1)}" y="${top.toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}"/>`; cx += s + gap; return r; }).join("");
+  });
+}

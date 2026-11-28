@@ -31,6 +31,8 @@ function h(tag, attrs, ...kids) {
   return e;
 }
 const svg = html => h("span", { class: "svgwrap", html });
+const ico = (name, size) => h("span", { class: "icowrap", html: icoSvg(name, size) });
+const emo = (e, cls = "emo") => e ? h("span", { class: "emowrap", html: emojiHtml(e, cls) }) : null;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
@@ -167,8 +169,8 @@ const ERR = {
 };
 
 // ---------- UI-Bausteine ----------
-const speakBtn = (text, cls = "", who) => h("button", { class: "snd " + cls, "aria-label": "Anhören", onclick: e => { e.stopPropagation(); say(text, "sr", false, who); } }, "🔊");
-const slowBtn = (text, who) => h("button", { class: "snd slow", "aria-label": "Langsam", onclick: e => { e.stopPropagation(); say(text, "sr", true, who); } }, "🐢");
+const speakBtn = (text, cls = "", who) => h("button", { class: "snd " + cls, "aria-label": "Anhören", onclick: e => { e.stopPropagation(); say(text, "sr", false, who); } }, ico("volume"));
+const slowBtn = (text, who) => h("button", { class: "snd slow", "aria-label": "Langsam", onclick: e => { e.stopPropagation(); say(text, "sr", true, who); } }, ico("slow"));
 function speaker(charId, bubbleKids, mood = "talk") {
   return h("div", { class: "speaker" }, h("div", { class: "spk-ava" }, svg(avatar(charId, 84, mood, false))), h("div", { class: "spk-bub" }, bubbleKids));
 }
@@ -183,7 +185,7 @@ function micWidget(targets, onScore, opts = {}) {
   const box = h("div", { class: "mic-box" });
   const status = h("div", { class: "mic-status" }, opts.prompt || "Tippe & sprich");
   const out = h("div", { class: "mic-out" });
-  const btn = h("button", { class: "mic", onclick: start, "aria-label": "Sprechen" }, h("span", null, "🎤"));
+  const btn = h("button", { class: "mic", onclick: start, "aria-label": "Sprechen" }, ico("mic", 34));
   box.append(btn, status, out);
   async function start() {
     if (!(await micConsent())) { status.textContent = "Mikrofon nicht freigegeben – du kannst die Übung überspringen."; return; }
@@ -193,7 +195,7 @@ function micWidget(targets, onScore, opts = {}) {
       let best = { s: -1, a: "", t: targets[0] };
       for (const a of alts) for (const t of targets) { const s = sim(a, t); if (s > best.s) best = { s, a, t }; }
       const heard = cyrToLat(best.a), s = best.s;
-      if (!opts.noDiff) status.textContent = s >= 0.8 ? "Sehr gut! 🎉" : s >= 0.6 ? "Fast! Nochmal?" : "Hör noch mal hin 👂";
+      if (!opts.noDiff) status.textContent = s >= 0.8 ? "Sehr gut!" : s >= 0.6 ? "Fast! Nochmal?" : "Hör noch mal genau hin.";
       else status.textContent = opts.prompt || "Tippe & sprich";
       out.append(h("div", { class: "heard" }, "Erkannt: „" + heard + "“"));
       if (!opts.noDiff) out.append(wordDiff(best.t, best.a));
@@ -215,12 +217,12 @@ function shell(backHash) {
   const fill = h("div", { class: "lbar-fill" }), combo = h("div", { class: "combo" });
   const body = h("div", { class: "lbody" }), foot = h("div", { class: "lfoot" });
   const root = h("div", { class: "lesson" },
-    h("div", { class: "lhead" }, h("button", { class: "x", "aria-label": "Schließen", onclick: () => go(backHash) }, "✕"), h("div", { class: "lbar" }, fill), combo),
+    h("div", { class: "lhead" }, h("button", { class: "x", "aria-label": "Schließen", onclick: () => go(backHash) }, ico("x", 24)), h("div", { class: "lbar" }, fill), combo),
     body, foot);
   return {
     root, body, foot,
     prog(p) { fill.style.width = Math.max(4, p * 100) + "%"; },
-    combo(n) { combo.textContent = n >= 2 ? "🔥 " + n : ""; },
+    combo(n) { combo.innerHTML = n >= 2 ? icoSvg("flame", 18) + " " + n : ""; },
     button(label, onclick, disabled) { foot.className = "lfoot"; foot.innerHTML = ""; const b = h("button", { class: "cta", onclick, disabled: disabled ? "" : null }, label); foot.append(b); return b; },
     sheet(ok, title, detail, onNext, label = "Weiter") {
       foot.className = "lfoot sheet " + (ok === true ? "good" : ok === false ? "bad" : "neutral");
@@ -294,7 +296,7 @@ function dialogBox({ icon, title, text, ok = "OK", cancel }) {
 }
 async function micConsent() {
   if (S.micInfo) return true;
-  const ok = await dialogBox({ icon: "🎤", title: "Mikrofon erlauben?",
+  const ok = await dialogBox({ icon: ico("mic", 30), title: "Mikrofon erlauben?",
     text: "Damit du Serbisch nachsprechen kannst, braucht die App dein Mikrofon. Es wird nur benutzt, wenn du auf die Mikrofon-Taste tippst. Deine Aussprache wird von der Spracherkennung deines Geräts (z. B. Google) ausgewertet und nicht gespeichert. Gleich fragt dein Gerät nach der Erlaubnis.",
     ok: "Weiter", cancel: "Jetzt nicht" });
   if (ok) { S.micInfo = true; save(); }
@@ -312,13 +314,13 @@ function viewWelcome() {
     h("h1", null, "Dobrodošli! Willkommen bei Pričaj srpski"),
     h("p", { class: "welcome-sub" }, "Deine Serbisch-Deutsch Lern-App"),
     h("div", { class: "card welcome-list" },
-      h("div", null, "📶 ", h("span", null, "Zum Starten braucht die App eine Internetverbindung, danach geht's auch offline.")),
-      h("div", null, "🎤 ", h("span", null, "Fürs Nachsprechen fragen wir nach dem Mikrofon – nur wenn du es nutzt.")),
-      h("div", null, "🔒 ", h("span", null, "Kein Konto, keine Werbung. Dein Lernfortschritt bleibt auf deinem Gerät."))),
+      h("div", null, ico("wifi"), h("span", null, "Zum Starten braucht die App eine Internetverbindung, danach geht's auch offline.")),
+      h("div", null, ico("mic"), h("span", null, "Fürs Nachsprechen fragen wir nach dem Mikrofon – nur wenn du es nutzt.")),
+      h("div", null, ico("shield"), h("span", null, "Kein Konto, keine Werbung. Dein Lernfortschritt bleibt auf deinem Gerät."))),
     h("label", { class: "agree", for: "agree" }, chk, h("span", null, "Ich bin mindestens 13 Jahre alt und akzeptiere die Nutzungsbedingungen. Die Datenschutzerklärung habe ich zur Kenntnis genommen.")),
     h("div", { class: "row center" },
-      h("button", { class: "pill", onclick: () => go("#/recht/agb") }, "📄 Nutzungsbedingungen"),
-      h("button", { class: "pill", onclick: () => go("#/recht/datenschutz") }, "🔒 Datenschutz")),
+      h("button", { class: "pill", onclick: () => go("#/recht/agb") }, ico("doc", 18), "Nutzungsbedingungen"),
+      h("button", { class: "pill", onclick: () => go("#/recht/datenschutz") }, ico("shield", 18), "Datenschutz")),
     btn,
     h("p", { class: "gate-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr"));
 }
@@ -336,7 +338,7 @@ function viewLegal(doc) {
     content.innerHTML = "<h2>" + d.titel[lang] + "</h2>" + d[lang]();
   };
   render();
-  return h("div", null, topbar("📄 " + d.titel.de), h("div", { class: "page" }, tabs, content));
+  return h("div", null, topbar(d.titel.de), h("div", { class: "page" }, tabs, content));
 }
 
 // ---------- Router ----------
@@ -360,14 +362,14 @@ function route() {
   else app.append(viewHome());
 }
 function topbar(title) {
-  return h("header", { class: "top" }, h("button", { class: "back", "aria-label": "Zurück", onclick: () => go("#/") }, "←"), h("h1", null, title));
+  return h("header", { class: "top" }, h("button", { class: "back", "aria-label": "Zurück", onclick: () => go("#/") }, ico("back", 24)), h("h1", null, title));
 }
 
 // ---------- Startseite mit Lernpfad ----------
 function unlocked(m) { return S.unlockAll || m.id <= 1 || (S.mods[m.id - 1] && S.mods[m.id - 1].best >= 70); }
 function steps(m) { return ["learn", "speak", m.dialog ? "dialog" : null, "quiz"].filter(Boolean); }
 function stepDone(m, s) { const st = S.mods[m.id] || {}; return s === "learn" ? !!st.learned : s === "speak" ? st.spoken > 0 : s === "dialog" ? !!st.dialog : st.best >= 70; }
-const STEP = { learn: ["📖", "Lernen"], speak: ["🎤", "Sprechen"], dialog: ["💬", "Dialog"], quiz: ["🏆", "Test"] };
+const STEP = { learn: ["book", "Lernen"], speak: ["mic", "Sprechen"], dialog: ["chat", "Dialog"], quiz: ["trophy", "Test"] };
 function stars(best) { return best >= 95 ? "★★★" : best >= 85 ? "★★☆" : best >= 70 ? "★☆☆" : "☆☆☆"; }
 
 // Nächster offener Schritt im ganzen Lernweg
@@ -393,7 +395,7 @@ function viewHome() {
   // Kopfbereich: Titel liegt im (verlängerten) Himmel des Belgrad-Bilds – kein Turm, Kreuz oder Figur wird verdeckt
   wrap.append(h("header", { class: "hero2" },
     h("img", { class: "hero-img", src: "images/belgrad-hero-800.jpg", srcset: "images/belgrad-hero-800.jpg 800w, images/belgrad-hero.jpg 1400w", sizes: "(max-width: 640px) 100vw, 640px", alt: "Belgrad: Festung Kalemegdan mit Pobednik, Hram Svetog Save, Beograđanka und die Sava", width: "1400", height: "925" }),
-    h("button", { class: "gear", onclick: () => go("#/settings"), "aria-label": "Einstellungen" }, "⚙️"),
+    h("button", { class: "gear", onclick: () => go("#/settings"), "aria-label": "Einstellungen" }, ico("gear", 22)),
     h("div", { class: "hero-over" },
       h("div", { class: "brand" }, "Pričaj srpski"),
       h("div", { class: "brand-row" },
@@ -442,8 +444,8 @@ function viewHome() {
       const isNext = curM && ui === curIdx + 1;
       const done = allDone && open;
       path.append(h("button", { class: "urow" + (done ? " done" : "") + (open ? "" : " lock") + (isNext ? " next" : ""),
-        onclick: () => open ? go("#/m/" + m.id) : toast("🔒 Schließe zuerst das vorherige Modul ab (Test mind. 70 %).") },
-        h("span", { class: "u-ico" }, done ? "✓" : open ? String(ui + 1) : "🔒"),
+        onclick: () => open ? go("#/m/" + m.id) : toast("Schließe zuerst das vorherige Modul ab (Test mind. 70 %).") },
+        h("span", { class: "u-ico" }, done ? ico("check", 18) : open ? String(ui + 1) : ico("lock", 16)),
         h("span", { class: "u-txt" }, h("small", null, isNext ? "Als Nächstes · " + label : label), h("b", null, m.title)),
         isNext ? h("img", { class: "u-thumb", src: lmSrc, alt: "", loading: "lazy", decoding: "async" })
           : done && st.best ? h("span", { class: "u-end" }, stars(st.best)) : null));
@@ -451,8 +453,8 @@ function viewHome() {
     }
     const unit = h("section", { class: "unit current-unit" });
     unit.append(h("button", { class: "unit-head", onclick: () => go("#/m/" + m.id) },
-      h("div", null, h("small", null, label), h("b", null, m.icon + " " + m.title), h("span", null, m.sub)),
-      h("span", { class: "unit-book" }, st.best ? stars(st.best) : "📘")));
+      h("div", null, h("small", null, label), h("b", null, m.title), h("span", null, m.sub)),
+      st.best ? h("span", { class: "unit-book" }, stars(st.best)) : null));
     const nodes = h("div", { class: "nodes" });
     const side = ui % 2 ? -1 : 1, offs = [0, 62, 88, 62];
     let prevDone = true;
@@ -461,42 +463,44 @@ function viewHome() {
       let cls = "node " + s + (d ? " done" : "") + (avail ? "" : " lock");
       const isCur = avail && !d && !currentSet; if (isCur) { cls += " current"; currentSet = true; }
       nodes.append(h("div", { class: "node-wrap", style: "transform:translateX(" + side * offs[si % 4] + "px)" },
-        h("button", { class: cls, "aria-label": STEP[s][1], onclick: () => avail ? go("#/m/" + m.id + "/" + s) : toast(open ? "Mach zuerst den vorherigen Schritt 🙂" : "🔒 Noch gesperrt") },
-          h("span", null, d && s !== "quiz" ? "✓" : (avail ? STEP[s][0] : "🔒"))),
+        h("button", { class: cls, "aria-label": STEP[s][1], onclick: () => avail ? go("#/m/" + m.id + "/" + s) : toast(open ? "Mach zuerst den vorherigen Schritt." : "Noch gesperrt.") },
+          d && s !== "quiz" ? ico("check", 28) : ico(avail ? STEP[s][0] : "lock", 26)),
         h("div", { class: "node-lbl" }, STEP[s][1])));
       prevDone = d;
     });
     const deco = h("div", { class: "unit-deco " + (side > 0 ? "left" : "right") }, svg(avatar(partnerOf(m.id), 84, "happy", false)));
     const lm = LANDMARKS[lmIdx];
     unit.append(h("div", { class: "unit-body" }, h("div", { class: "landmark" }, h("img", { src: lmSrc, alt: "", decoding: "async" })), deco, nodes,
-      h("div", { class: "landmark-cap" }, h("span", null, "📍 " + lm.name))));
+      h("div", { class: "landmark-cap" }, h("span", null, ico("pin", 14), lm.name))));
     path.append(unit);
   });
-  wrap.append(path, h("p", { class: "foot" }, "App entwickelt von Andreas Venohr · © " + new Date().getFullYear() + " · Alle Rechte vorbehalten.", h("br"), "Kyrillische Schrift folgt in einem späteren Update. 🇷🇸", typeof AUDIO !== "undefined" ? h("br") : null, typeof AUDIO !== "undefined" ? "Stimmen: ElevenLabs" : null));
+  wrap.append(path, h("p", { class: "foot" }, "App entwickelt von Andreas Venohr · © " + new Date().getFullYear() + " · Alle Rechte vorbehalten.", h("br"), "Kyrillische Schrift folgt in einem späteren Update.", typeof AUDIO !== "undefined" ? h("br") : null, typeof AUDIO !== "undefined" ? "Stimmen: ElevenLabs" : null, h("br"), "Bilder: Fluent Emoji © Microsoft (MIT-Lizenz)"));
   return wrap;
 }
 
 // ---------- Modul-Übersicht ----------
 function viewModule(m) {
   const st = modState(m.id);
-  const wrap = h("div", null, topbar(m.icon + " " + m.title));
+  const wrap = h("div", null, topbar(m.title));
   wrap.append(h("div", { class: "scene-wrap" }, svg(scene(m.id, S.gender))),
     h("div", { class: "page" },
       h("div", { class: "tip-row" }, svg(mascot(60, "happy")), h("div", { class: "tip", html: m.tip })),
       h("div", { class: "acts" }, steps(m).map(s => h("button", { class: "act", onclick: () => go("#/m/" + m.id + "/" + s) },
-        h("span", { class: "act-ico" }, STEP[s][0]), h("b", null, STEP[s][1]),
-        h("small", null, s === "quiz" ? (st.best ? st.best + " %" : "mind. 70 %") : stepDone(m, s) ? "✓ erledigt" : "")))),
+        h("span", { class: "act-ico" }, ico(STEP[s][0], 28)), h("b", null, STEP[s][1]),
+        h("small", null, s === "quiz" ? (st.best ? st.best + " %" : "mind. 70 %") : stepDone(m, s) ? "erledigt" : "")))),
       h("h2", { class: "sec" }, "Wörter & Sätze"),
       h("div", { class: "vocab" }, modItems(m).map(it =>
         h("div", { class: "vrow", onclick: () => say(sr(it)) },
-          h("span", { class: "vpic" }, it.pic || "💬"),
+          h("span", { class: "vpic" }, it.pic ? picInner(it.pic) : ico("chat")),
           h("div", { class: "vtxt" }, h("b", null, sr(it)), S.laut ? h("small", { class: "laut" }, "[" + laut(sr(it)) + "]") : null, h("span", null, it.de + (it.note ? " · " + it.note : ""))),
           speakBtn(sr(it)))))));
   return wrap;
 }
 
 // ---------- Lernen ----------
-function picEl(p, cls = "") { return h("div", { class: "pic " + cls + (p && p.length <= 4 && /\d/.test(p) ? " num" : "") }, p); }
+const isNumPic = p => p && p.length <= 4 && /\d/.test(p);
+function picInner(p) { return isNumPic(p) ? p : emo(p); }
+function picEl(p, cls = "") { return h("div", { class: "pic " + cls + (isNumPic(p) ? " num" : "") }, picInner(p)); }
 function viewLearn(m) {
   const items = modItems(m), who = partnerOf(m.id);
   const L = shell("#/");
@@ -504,7 +508,7 @@ function viewLearn(m) {
   function show() {
     const it = items[i], t = sr(it);
     L.prog(i / items.length); L.body.innerHTML = "";
-    L.body.append(h("div", { class: "l-title" }, i === 0 ? "Neue Wörter 🌟" : "Hör zu und sprich nach"),
+    L.body.append(h("div", { class: "l-title" }, i === 0 ? "Neue Wörter" : "Hör zu und sprich nach"),
       h("div", { class: "learn-card" },
         it.pic ? picEl(it.pic, "big") : null,
         h("div", { class: "sr-big" }, t),
@@ -516,7 +520,7 @@ function viewLearn(m) {
       micWidget([t], s => { if (s != null && s >= 0.8) addXP(2); }));
     L.button(i < items.length - 1 ? "Weiter" : "Fertig", () => {
       if (i < items.length - 1) { i++; show(); }
-      else { modState(m.id).learned = true; addXP(10); finishScreen(L, m, { title: "Wörter gelernt!", lines: [items.length + " neue Wörter & Sätze", "⭐ +10 Punkte"], next: nextAfter(m, "learn") }); }
+      else { modState(m.id).learned = true; addXP(10); finishScreen(L, m, { title: "Wörter gelernt!", lines: [items.length + " neue Wörter & Sätze", "+10 Punkte"], next: nextAfter(m, "learn") }); }
     });
     setTimeout(() => say(t), 300);
   }
@@ -532,15 +536,15 @@ function viewSpeak(m) {
   function show() {
     if (i >= items.length) {
       modState(m.id).spoken++; addXP(good * 3); save();
-      return finishScreen(L, m, { title: good >= items.length * 0.7 ? "Toll gesprochen!" : "Weiter üben!", lines: [good + " von " + items.length + " richtig ausgesprochen", "⭐ +" + good * 3 + " Punkte"], next: nextAfter(m, "speak") });
+      return finishScreen(L, m, { title: good >= items.length * 0.7 ? "Toll gesprochen!" : "Weiter üben!", lines: [good + " von " + items.length + " richtig ausgesprochen", "+" + good * 3 + " Punkte"], next: nextAfter(m, "speak") });
     }
     const it = items[i], t = sr(it);
     L.prog(i / items.length); L.combo(streak); L.body.innerHTML = "";
     const txt = h("b", { class: hide ? "hidden-txt" : "" }, t);
     let counted = false;
     L.body.append(h("div", { class: "l-title" }, hide ? "Sag es auf Serbisch" : "Sprich nach"),
-      speaker(who, [h("div", null, it.pic ? it.pic + " " : "", it.de), h("div", { class: "bub-sr" }, txt, " ", speakBtn(t, "sm"))]),
-      hide ? h("button", { class: "link", onclick: e => { txt.classList.remove("hidden-txt"); e.target.remove(); } }, "💡 Lösung zeigen") : null,
+      speaker(who, [h("div", null, it.pic && !isNumPic(it.pic) ? emo(it.pic, "emo-in") : null, it.de), h("div", { class: "bub-sr" }, txt, " ", speakBtn(t, "sm"))]),
+      hide ? h("button", { class: "link", onclick: e => { txt.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Lösung zeigen") : null,
       micWidget([t], s => {
         if (s == null || counted) return;
         if (s >= 0.8) { counted = true; good++; streak++; L.combo(streak); L.sheet(true, pick(PRAISE), t, next); }
@@ -560,7 +564,7 @@ function viewDialog(m) {
   const L = shell("#/");
   const chat = h("div", { class: "chat" });
   L.body.append(h("div", { class: "scene-wrap small" }, svg(scene(m.id, S.gender))),
-    h("div", { class: "l-title" }, "💬 " + d.title),
+    h("div", { class: "l-title" }, d.title),
     h("p", { class: "small center" }, "Hör zu, was " + CAST[who].name + " sagt, und antworte auf Serbisch."), chat);
   let i = 0;
   const lineSr = l => S.gender === "f" && l[3] ? l[3] : l[1];
@@ -575,7 +579,7 @@ function viewDialog(m) {
     L.prog(i / lines.length);
     if (i >= lines.length) {
       modState(m.id).dialog = true; addXP(15);
-      return L.sheet(true, "Dialog geschafft! 🎉", "⭐ +15 Punkte", () => finishScreen(L, m, { title: "Gespräch gemeistert!", lines: ["Du hast dich wie im echten Leben unterhalten.", "⭐ +15 Punkte"], next: nextAfter(m, "dialog") }));
+      return L.sheet(true, "Dialog geschafft!", "+15 Punkte", () => finishScreen(L, m, { title: "Gespräch gemeistert!", lines: ["Du hast dich wie im echten Leben unterhalten.", "+15 Punkte"], next: nextAfter(m, "dialog") }));
     }
     const l = lines[i];
     if (l[0] === "A") {
@@ -589,7 +593,7 @@ function viewDialog(m) {
     L.foot.className = "lfoot tall"; L.foot.innerHTML = "";
     L.foot.append(h("div", { class: "reply" },
       h("div", { class: "q-label" }, "Deine Antwort auf Serbisch:"), h("div", { class: "de-mid" }, "„" + l[2] + "“"), hint,
-      h("div", { class: "row center" }, showHint ? null : h("button", { class: "pill", onclick: e => { hint.classList.remove("hidden-txt"); e.target.remove(); } }, "💡 Tipp"), speakBtn(t, "", myVoice()), slowBtn(t, myVoice())),
+      h("div", { class: "row center" }, showHint ? null : h("button", { class: "pill", onclick: e => { hint.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Tipp"), speakBtn(t, "", myVoice()), slowBtn(t, myVoice())),
       micWidget([t], s => { if (s != null && s >= 0.7) { addXP(3); setTimeout(cont, 800); } }),
       h("button", { class: "link", onclick: cont }, "Überspringen →")));
   }
@@ -652,8 +656,8 @@ function viewQuiz(m) {
       const t = sr(q.it), ans = q.type === "mcDS" ? t : q.it.de;
       const opts = shuffle([ans].concat(distractors(q.it, q.pool, q.type === "mcDS" ? "sr" : "de")));
       if (q.type === "listen") {
-        area.append(h("div", { class: "l-title" }, "Was hörst du? 👂"),
-          speaker(who, [h("button", { class: "snd lg", onclick: () => say(t) }, "🔊"), slowBtn(t)]));
+        area.append(h("div", { class: "l-title" }, "Was hörst du?"),
+          speaker(who, [h("button", { class: "snd lg", onclick: () => say(t) }, ico("volume", 30)), slowBtn(t)]));
         setTimeout(() => say(t), 350);
       } else if (q.type === "mcSD") {
         area.append(h("div", { class: "l-title" }, "Was bedeutet das?"), speaker(who, [h("b", { class: "bub-sr" }, t), " ", speakBtn(t, "sm")]));
@@ -683,7 +687,7 @@ function viewQuiz(m) {
     }
 
     else if (q.type === "match") {
-      area.append(h("div", { class: "l-title" }, "Finde die Paare 🧩"));
+      area.append(h("div", { class: "l-title" }, "Finde die Paare"));
       let sel = null, errors = 0, solved = 0;
       const colL = h("div"), colR = h("div");
       shuffle(q.items).forEach(it => colL.append(h("button", { class: "opt", "data-k": it.sr, onclick: e => { say(sr(it)); colL.querySelectorAll(".opt").forEach(b => b.classList.remove("sel")); e.currentTarget.classList.add("sel"); sel = e.currentTarget; } }, sr(it))));
@@ -693,7 +697,7 @@ function viewQuiz(m) {
         if (sel.dataset.k === it.sr) { sel.classList.replace("sel", "right"); b.classList.add("right"); sel.disabled = b.disabled = true; sel = null;
           if (++solved === q.items.length) result(errors <= 1, null, errors ? errors + " Fehler" : "Alle Paare richtig!"); }
         else { errors++; b.classList.add("wrong"); setTimeout(() => b.classList.remove("wrong"), 500); }
-      } }, (it.pic ? it.pic + " " : "") + it.de)));
+      } }, it.pic && !isNumPic(it.pic) ? emo(it.pic, "emo-in") : null, it.de)));
       area.append(h("div", { class: "match" }, colL, colR));
       L.foot.className = "lfoot"; L.foot.innerHTML = "";
     }
@@ -718,7 +722,7 @@ function viewQuiz(m) {
       const target = sr(q.it);
       const inp = h("input", { class: "inp", placeholder: "Auf Serbisch schreiben …", autocapitalize: "off", autocomplete: "off", spellcheck: "false" });
       const keys = h("div", { class: "keys" }, ["č", "ć", "š", "ž", "đ", "dž"].map(c => h("button", { class: "key", onclick: () => { inp.value += c; inp.focus(); check.disabled = false; } }, c)));
-      area.append(h("div", { class: "l-title" }, "Schreib auf Serbisch ✍️"), speaker(who, [q.it.pic ? q.it.pic + " " : "", h("b", null, q.it.de)]), inp, keys);
+      area.append(h("div", { class: "l-title" }, "Schreib auf Serbisch"), speaker(who, [q.it.pic && !isNumPic(q.it.pic) ? emo(q.it.pic, "emo-in") : null, h("b", null, q.it.de)]), inp, keys);
       const check = L.button("Prüfen", () => {
         const v = inp.value.trim(); if (!v) return;
         const exact = norm(v) === norm(target), loose = strip(v) === strip(target), close = sim(v, target) >= 0.88;
@@ -735,9 +739,9 @@ function viewQuiz(m) {
       const t = sr(q.it), hide = m.level >= 4;
       const txt = h("b", { class: "bub-sr" + (hide ? " hidden-txt" : "") }, t);
       let tries = 0, finished = false;
-      area.append(h("div", { class: "l-title" }, hide ? "Sag es auf Serbisch 🗣️" : "Sprich nach 🗣️"),
+      area.append(h("div", { class: "l-title" }, hide ? "Sag es auf Serbisch" : "Sprich nach"),
         speaker(who, [h("div", null, q.it.de), txt, hide ? null : h("span", null, " ", speakBtn(t, "sm"))]),
-        hide ? h("button", { class: "link", onclick: e => { txt.classList.remove("hidden-txt"); e.target.remove(); } }, "💡 Tipp anzeigen") : null,
+        hide ? h("button", { class: "link", onclick: e => { txt.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Tipp anzeigen") : null,
         micWidget([t], s => {
           if (finished || s == null) return; tries++;
           if (s >= 0.75) { finished = true; result(true, null, "„" + t + "“"); }
@@ -754,8 +758,8 @@ function viewQuiz(m) {
     st.best = Math.max(st.best, pct); addXP(right * 10); save();
     const passed = pct >= 70, nextMod = MODULES.find(x => x.id === m.id + 1);
     finishScreen(L, m, {
-      title: passed ? "Modul bestanden! 🏆" : "Fast geschafft!", pct, passed,
-      lines: [right + " von " + counted + " richtig · ⭐ +" + right * 10 + " Punkte",
+      title: passed ? "Modul bestanden!" : "Fast geschafft!", pct, passed,
+      lines: [right + " von " + counted + " richtig · +" + right * 10 + " Punkte",
         passed ? (nextMod && wasBest < 70 ? "„" + nextMod.title + "“ ist jetzt freigeschaltet!" : "Bravo!") : "Du brauchst 70 %. Wiederhole die Wörter und versuch es nochmal."],
       next: passed ? nextAfter(m, "quiz") : null,
     });
@@ -775,7 +779,7 @@ function finishScreen(L, m, o) {
       h("div", { class: "fin-tile b" }, h("small", null, "Sterne"), h("b", null, stars(o.pct)))) : null,
     o.lines.map(l => h("p", null, l)),
     h("div", { class: "fin-mod" }, (m.id === 0 ? "Grundlagen" : "Modul " + m.id) + " · " + m.title, stepDots(m)),
-    nx ? h("div", { class: "fin-next" }, h("small", null, "Als Nächstes"), h("b", null, STEP[nx.s][0] + " " + (nx.m.id !== m.id ? nx.m.icon + " " + nx.m.title + " – " : "") + STEP[nx.s][1]), h("span", null, STEP_DESC[nx.s] + " · ca. " + stepMinutes(nx.m, nx.s) + " Min.")) : null));
+    nx ? h("div", { class: "fin-next" }, h("small", null, "Als Nächstes"), h("b", null, (nx.m.id !== m.id ? nx.m.title + " – " : "") + STEP[nx.s][1]), h("span", null, STEP_DESC[nx.s] + " · ca. " + stepMinutes(nx.m, nx.s) + " Min.")) : null));
   if (o.passed !== false) L.body.append(h("div", { class: "confetti" }, Array.from({ length: 18 }, (_, k) => h("i", { style: `left:${k * 5.5}%;animation-delay:${(k % 6) * 0.15}s;background:${["#D63D45", "#3A7EA8", "#F2B705", "#8CC4EE"][k % 4]}` }))));
   if (o.passed === false) {
     L.button("Nochmal versuchen", () => route());
@@ -796,7 +800,7 @@ function bestMatches(text, key) {
   }).sort((a, b) => b.s - a.s).slice(0, 4);
 }
 function viewFree() {
-  const wrap = h("div", null, topbar("🎙️ Freies Sprechen"));
+  const wrap = h("div", null, topbar("Freies Sprechen"));
   const res = h("div", { class: "free-res" });
   const show = (heard, key) => {
     res.innerHTML = "";
@@ -811,7 +815,7 @@ function viewFree() {
       say(sr(it));
     } else res.append(h("p", null, "Diesen Satz kenne ich noch nicht genau. Meintest du:"));
     res.append(h("div", { class: "vocab" }, m.slice(hit ? 1 : 0).map(x =>
-      h("div", { class: "vrow", onclick: () => say(sr(x.it)) }, h("span", { class: "vpic" }, x.it.pic || "💬"), h("div", { class: "vtxt" }, h("b", null, sr(x.it)), h("span", null, x.it.de)), speakBtn(sr(x.it))))));
+      h("div", { class: "vrow", onclick: () => say(sr(x.it)) }, h("span", { class: "vpic" }, x.it.pic ? picInner(x.it.pic) : ico("chat")), h("div", { class: "vtxt" }, h("b", null, sr(x.it)), h("span", null, x.it.de)), speakBtn(sr(x.it))))));
   };
   const mk = (lang, key, label) => micWidget([""], (s, heard) => { if (heard) show(heard, key); }, { lang, noDiff: true, prompt: label });
   const inp = h("input", { class: "inp", placeholder: "… oder hier tippen (Serbisch oder Deutsch)" });
@@ -822,37 +826,37 @@ function viewFree() {
   wrap.append(h("div", { class: "page" },
     h("div", { class: "tip-row" }, svg(mascot(60, "happy")), h("div", { class: "tip" }, "Sprich Serbisch – du siehst, was es bedeutet. Oder sprich Deutsch – ich zeige dir, wie man es auf Serbisch sagt.")),
     h("div", { class: "two" },
-      h("div", { class: "card center" }, h("b", null, "🇷🇸 Serbisch"), mk("sr-RS", "sr", "Tippe & sprich")),
-      h("div", { class: "card center" }, h("b", null, "🇩🇪 Deutsch"), mk("de-DE", "de", "Tippe & sprich"))),
+      h("div", { class: "card center" }, h("b", null, emo("🇷🇸", "emo-in"), "Serbisch"), mk("sr-RS", "sr", "Tippe & sprich")),
+      h("div", { class: "card center" }, h("b", null, emo("🇩🇪", "emo-in"), "Deutsch"), mk("de-DE", "de", "Tippe & sprich"))),
     inp, res));
   return wrap;
 }
 
 // ---------- Einstellungen ----------
 function viewSettings() {
-  const wrap = h("div", null, topbar("⚙️ Einstellungen"));
+  const wrap = h("div", null, topbar("Einstellungen"));
   const avaBox = h("div", { class: "row center" }, svg(avatar(me(), 72)));
   const radio = (val, label) => h("label", { class: "radio" }, h("input", { type: "radio", name: "g", checked: S.gender === val ? "" : null, onchange: () => { S.gender = val; save(); avaBox.innerHTML = ""; avaBox.append(svg(avatar(me(), 72))); } }), label);
-  const recTxt = typeof AUDIO !== "undefined" ? "🎙️ Natürliche Sprachaufnahmen aktiv (Stimmen: ElevenLabs). Die Gerätestimme wird nur als Ersatz benutzt." : null;
+  const recTxt = typeof AUDIO !== "undefined" ? "Natürliche Sprachaufnahmen aktiv (Stimmen: ElevenLabs). Die Gerätestimme wird nur als Ersatz benutzt." : null;
   const voiceTxt = NATIVE ? (NATIVE.voiceInfo ? NATIVE.voiceInfo() : "") : (voiceFor("sr") ? "Stimme: " + voiceFor("sr").name : "Keine serbische Stimme gefunden.");
   wrap.append(h("div", { class: "page" },
     h("div", { class: "card" }, h("b", null, "Ich bin …"), avaBox, h("p", { class: "small" }, "Manche serbische Wörter ändern sich je nach Geschlecht (bio/bila)."),
       radio("m", "ein Mann (bio sam, hteo bih)"), radio("f", "eine Frau (bila sam, htela bih)")),
     h("div", { class: "card" }, h("b", null, "Sprechtempo der Stimme"),
       h("input", { type: "range", min: "0.5", max: "1.2", step: "0.05", value: S.rate, oninput: e => { S.rate = +e.target.value; save(); } }),
-      h("div", { class: "row" }, h("button", { class: "pill", onclick: () => say("Dobar dan! Kako ste? Hvala lepo.") }, "🔊 Stimme testen")),
+      h("div", { class: "row" }, h("button", { class: "pill", onclick: () => say("Dobar dan! Kako ste? Hvala lepo.") }, ico("volume", 18), "Stimme testen")),
       recTxt ? h("p", { class: "small" }, h("b", null, recTxt)) : null,
       h("p", { class: "small" }, voiceTxt),
       h("p", { class: "small" }, "Tipp: Android-Einstellungen → System → Sprache → Sprachausgabe → Google → Sprachdaten installieren → Serbisch (sonst Kroatisch).")),
     h("div", { class: "card" },
       h("label", { class: "radio" }, h("input", { type: "checkbox", checked: S.laut ? "" : null, onchange: e => { S.laut = e.target.checked; save(); } }), "Aussprachehilfe in deutscher Lautschrift"),
       h("label", { class: "radio" }, h("input", { type: "checkbox", checked: S.unlockAll ? "" : null, onchange: e => { S.unlockAll = e.target.checked; save(); } }), "Alle Module freischalten")),
-    h("div", { class: "card" }, h("b", null, "Spracherkennung"), h("p", { class: "small" }, canListen ? "✅ Verfügbar (braucht Internet)." : "❌ Nicht verfügbar in diesem Browser.")),
+    h("div", { class: "card" }, h("b", null, "Spracherkennung"), h("p", { class: "small" }, canListen ? "Verfügbar (braucht Internet)." : "Nicht verfügbar in diesem Browser.")),
     h("div", { class: "card" }, h("b", null, "Extras"), h("p", { class: "small" }, "Sprich einen Satz auf Serbisch oder Deutsch – die App zeigt dir die Übersetzung."), h("div", { class: "row" }, h("button", { class: "pill", onclick: () => go("#/free") }, "🎙️ Übersetzer öffnen"))),
     h("div", { class: "card" }, h("b", null, "Rechtliches"),
       h("div", { class: "row" },
-        h("button", { class: "pill", onclick: () => go("#/recht/datenschutz") }, "🔒 Datenschutzerklärung"),
-        h("button", { class: "pill", onclick: () => go("#/recht/agb") }, "📄 Nutzungsbedingungen")),
+        h("button", { class: "pill", onclick: () => go("#/recht/datenschutz") }, ico("shield", 18), "Datenschutzerklärung"),
+        h("button", { class: "pill", onclick: () => go("#/recht/agb") }, ico("doc", 18), "Nutzungsbedingungen")),
       h("p", { class: "small" }, "Mikrofon: " + (S.micInfo ? "freigegeben (ändern in den Geräte-Einstellungen)" : "noch nicht angefragt") + " · Zugestimmt am " + (S.legalDate ? new Date(S.legalDate).toLocaleDateString("de-DE") : "–")),
       h("p", { class: "small" }, "Pričaj srpski · Version " + APP_BUILD + " · © " + new Date().getFullYear() + " Andreas Venohr. Alle Rechte vorbehalten.")),
     h("button", { class: "cta danger", onclick: () => { if (confirm("Wirklich den ganzen Fortschritt löschen?")) { S = Object.assign({}, defaultState, { legal: S.legal, legalDate: S.legalDate, micInfo: S.micInfo }); save(); go("#/"); } } }, "Fortschritt zurücksetzen")));
