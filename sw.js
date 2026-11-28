@@ -1,5 +1,5 @@
 // Service Worker: macht die App offline nutzbar – inklusive aller Sprachaufnahmen (Spracherkennung braucht Internet).
-const CACHE = "srpski-v45";
+const CACHE = "srpski-v46";
 const FILES = ["./", "./index.html", "./styles.css", "./data.js", "./art.js", "./landmarks.js", "./legal.js", "./app.js", "./audio/index.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png", "./fonts/baloo2-latin.woff2", "./fonts/baloo2-latin-ext.woff2", "./images/emoji/index.js", "./images/kilim-band.svg", "./images/kilim-diamond.svg", "./images/flag-rs.svg", "./images/flag-de.svg", "./images/belgrad-hero-800.jpg"];
 const LATER = Array.from({ length: 13 }, (_, i) => "./images/lm-" + String(i + 1).padStart(2, "0") + ".jpg").concat(["./images/belgrad-hero.jpg"]);
