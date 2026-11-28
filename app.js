@@ -218,7 +218,11 @@ window.__nativeSpeech = res => { const cb = nativeCb; nativeCb = null; cb && cb(
 const fromHr = alts => alts.map(a => a.replace(/ije/g, "e"));
 // targets: erwartete Antworten – passt ein Zwischenergebnis schon, wird sofort ausgewertet (kein Warten auf Pause)
 async function recognize(lang = "sr-RS", targets) {
-  if (IS_IOS && !NATIVE && lang === "sr-RS") return fromHr(await recognizeOnce("hr-HR", targets, true));
+  if (IS_IOS && !NATIVE && lang === "sr-RS") {
+    // iPhone: erst Kroatisch, bei Ablehnung Serbisch – erst wenn beides blockiert ist, kommt der Hinweis
+    try { return fromHr(await recognizeOnce("hr-HR", targets, true)); }
+    catch (err) { if (err === "service-not-allowed" || err === "language-not-supported") return await recognizeOnce("sr-RS", targets); throw err; }
+  }
   try { return await recognizeOnce(lang, targets); }
   catch (err) {
     if (lang === "sr-RS" && err === "language-not-supported") return fromHr(await recognizeOnce("hr-HR", targets, true));
@@ -1021,4 +1025,12 @@ function viewSettings() {
 
 // ---------- Start ----------
 startApp();
-if (!NATIVE && "serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+// Offline-Speicher erst einrichten, wenn die App steht – so bekommt der erste Start die volle Bandbreite.
+// Die großen Pakete (Sprachaufnahmen, Bilder) lädt der Service Worker erst ~15 s später im Hintergrund nach.
+if (!NATIVE && "serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => setTimeout(() => {
+    navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(reg => {
+      setTimeout(() => reg.active && reg.active.postMessage("warm"), 15000);
+    }).catch(() => {});
+  }, 3000));
+}

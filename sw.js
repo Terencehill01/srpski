@@ -1,8 +1,8 @@
 // Service Worker: macht die App offline nutzbar – inklusive aller Sprachaufnahmen (Spracherkennung braucht Internet).
-const CACHE = "srpski-v40";
+const CACHE = "srpski-v41";
 const FILES = ["./", "./index.html", "./styles.css", "./data.js", "./art.js", "./landmarks.js", "./legal.js", "./app.js", "./audio/index.js", "./manifest.webmanifest",
-  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png", "./fonts/baloo2-latin.woff2", "./fonts/baloo2-latin-ext.woff2", "./images/emoji/index.js", "./images/kilim-band.svg", "./images/kilim-diamond.svg", "./images/flag-rs.svg", "./images/flag-de.svg", "./images/belgrad-hero-800.jpg", "./images/belgrad-hero.jpg"]
-  .concat(Array.from({ length: 13 }, (_, i) => "./images/lm-" + String(i + 1).padStart(2, "0") + ".jpg"));
+  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png", "./fonts/baloo2-latin.woff2", "./fonts/baloo2-latin-ext.woff2", "./images/emoji/index.js", "./images/kilim-band.svg", "./images/kilim-diamond.svg", "./images/flag-rs.svg", "./images/flag-de.svg", "./images/belgrad-hero-800.jpg"];
+const LATER = Array.from({ length: 13 }, (_, i) => "./images/lm-" + String(i + 1).padStart(2, "0") + ".jpg").concat(["./images/belgrad-hero.jpg"]);
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
@@ -12,27 +12,27 @@ self.addEventListener("activate", e => {
   e.waitUntil((async () => {
     for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
     await self.clients.claim();
-    // Alle Aufnahmen im Hintergrund speichern, damit die Stimmen auch offline funktionieren
-    try {
-      const txt = await (await fetch("./audio/index.js")).text();
-      const files = [...new Set(Object.values(JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1))))];
-      const c = await caches.open(CACHE);
-      for (let i = 0; i < files.length; i += 20) {
-        await Promise.all(files.slice(i, i + 20).map(async f => {
-          const url = "./audio/" + f;
-          if (!(await c.match(url))) { try { await c.add(url); } catch (err) {} }
-        }));
-      }
-    } catch (err) {}
-    // Einheitliche Wort-Bilder ebenfalls offline verfügbar machen
-    try {
-      const txt = await (await fetch("./images/emoji/index.js")).text();
-      const keys = JSON.parse(txt.slice(txt.indexOf("["), txt.lastIndexOf("]") + 1));
-      const c = await caches.open(CACHE);
-      await Promise.all(keys.map(async k => { const url = "./images/emoji/" + k + ".svg"; if (!(await c.match(url))) { try { await c.add(url); } catch (err) {} } }));
-    } catch (err) {}
   })());
 });
+// Große Pakete erst auf Zuruf der App (kurz nach dem Start) nachladen – langsam, 4 Dateien gleichzeitig,
+// damit der erste Start und das Lernen nicht ausgebremst werden.
+let warming = false;
+async function warm() {
+  if (warming) return; warming = true;
+  const c = await caches.open(CACHE);
+  const grab = async list => { for (let i = 0; i < list.length; i += 4) await Promise.all(list.slice(i, i + 4).map(async url => { if (!(await c.match(url))) { try { await c.add(url); } catch (err) {} } })); };
+  try { await grab(LATER); } catch (err) {}
+  try {
+    const t = await (await fetch("./images/emoji/index.js")).text();
+    await grab(JSON.parse(t.slice(t.indexOf("["), t.lastIndexOf("]") + 1)).map(k => "./images/emoji/" + k + ".svg"));
+  } catch (err) {}
+  try {
+    const t = await (await fetch("./audio/index.js")).text();
+    await grab([...new Set(Object.values(JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1))))].map(f => "./audio/" + f));
+  } catch (err) {}
+  warming = false;
+}
+self.addEventListener("message", e => { if (e.data === "warm") e.waitUntil ? e.waitUntil(warm()) : warm(); });
 // Aufnahmen: Cache zuerst. App-Dateien: Netzwerk zuerst (damit Updates ankommen), sonst Cache.
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
