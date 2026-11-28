@@ -140,14 +140,16 @@ const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platfo
 const IOS_NOT_SAFARI = IS_IOS && /CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram/.test(navigator.userAgent);
 const IOS_HELP = IOS_NOT_SAFARI
   ? "Auf dem iPhone funktioniert das Mikrofon nur in Safari. Kopiere den Link und öffne ihn in Safari."
-  : "Auf dem iPhone: Einstellungen → Siri → Siri einschalten und Einstellungen → Allgemein → Tastatur → „Diktierfunktion“ aktivieren. Dann die Seite neu laden.";
+  : "Bitte Diktieren einschalten: Einstellungen → Allgemein → Tastatur → Diktierfunktion. Dann Seite neu laden.";
 let activeRec = null, nativeCb = null;
 window.__nativeSpeech = res => { const cb = nativeCb; nativeCb = null; cb && cb(res); };
 // Serbisch zuerst; kennt das Gerät kein Serbisch (z. B. iPhone), mit Kroatisch nochmal versuchen (fast gleiche Sprache, lateinische Schrift)
 async function recognize(lang = "sr-RS") {
   try { return await recognizeOnce(lang); }
   catch (err) {
-    if (lang === "sr-RS" && err === "language-not-supported") return (await recognizeOnce("hr-HR")).map(a => a.replace(/ije/g, "e"));
+    // Safari meldet eine nicht unterstützte Sprache oft als „service-not-allowed“ – dann ebenfalls Kroatisch probieren
+    if (lang === "sr-RS" && (err === "language-not-supported" || (IS_IOS && err === "service-not-allowed")))
+      return (await recognizeOnce("hr-HR")).map(a => a.replace(/ije/g, "e"));
     throw err;
   }
 }
