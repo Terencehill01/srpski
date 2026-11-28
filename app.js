@@ -78,13 +78,18 @@ function simRaw(a, b) { const L = Math.max(a.length, b.length); return L ? 1 - l
 // kroatische Formen (hljeb, mlijeko, djeca) ≈ serbische (hleb, mleko, deca), stummes h am Anfang egal
 function phon(s) {
   return strip(s).toLowerCase().replace(/ije/g, "e").replace(/([^aeiou\s])je/g, "$1e")
-    .replace(/dj|dz|gj/g, "j").replace(/ch/g, "h").replace(/^h|\sh/g, m => m.replace("h", ""))
+    .replace(/dj|dz|gj/g, "j").replace(/ck/g, "k").replace(/ch/g, "h").replace(/^h|\sh/g, m => m.replace("h", ""))
     .replace(/b(?=\s|$)/g, "p").replace(/d(?=\s|$)/g, "t").replace(/g(?=\s|$)/g, "k").replace(/z(?=\s|$)/g, "s");
 }
 function sim(a, b) {
   let best = Math.max(simRaw(strip(a), strip(b)), simRaw(phon(a), phon(b)));
   // Ziel ist ein einzelnes Wort: auch jedes einzelne gehörte Wort vergleichen („ja hleb“ → „hleb“)
-  if (!strip(b).includes(" ")) for (const w of strip(a).split(" ")) if (w) best = Math.max(best, simRaw(w, strip(b)), simRaw(phon(w), phon(b)));
+  if (!strip(b).includes(" ")) for (const w of strip(a).split(" ")) if (w) {
+    best = Math.max(best, simRaw(w, strip(b)), simRaw(phon(w), phon(b)));
+    // sehr kurze Wörter (đak, džem, čaj): ein einziger abweichender Laut zählt noch als richtig
+    const pw = phon(w), pb = phon(b);
+    if (Math.max(pw.length, pb.length) <= 4 && lev(pw, pb) <= 1) best = Math.max(best, 0.8);
+  }
   return best;
 }
 const LAUT = { "č":"tsch","ć":"tch","š":"sch","ž":"zh","đ":"dj","c":"z","z":"s","s":"ß","v":"w","h":"ch" };
