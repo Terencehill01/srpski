@@ -392,13 +392,14 @@ function viewHome() {
   const wrap = h("div", { class: "home" });
   // Kopfbereich: Titel liegt im (verlängerten) Himmel des Belgrad-Bilds – kein Turm, Kreuz oder Figur wird verdeckt
   wrap.append(h("header", { class: "hero2" },
-    h("img", { class: "hero-img", src: "images/belgrad-hero-800.jpg", srcset: "images/belgrad-hero-800.jpg 800w, images/belgrad-hero.jpg 1400w", sizes: "(max-width: 640px) 100vw, 640px", alt: "Belgrad: Festung Kalemegdan mit Pobednik, Hram Svetog Save, Beograđanka und die Sava", width: "1400", height: "1100" }),
+    h("img", { class: "hero-img", src: "images/belgrad-hero-800.jpg", srcset: "images/belgrad-hero-800.jpg 800w, images/belgrad-hero.jpg 1400w", sizes: "(max-width: 640px) 100vw, 640px", alt: "Belgrad: Festung Kalemegdan mit Pobednik, Hram Svetog Save, Beograđanka und die Sava", width: "1400", height: "925" }),
     h("button", { class: "gear", onclick: () => go("#/settings"), "aria-label": "Einstellungen" }, "⚙️"),
     h("div", { class: "hero-over" },
-      h("div", { class: "flags" }, svg(flag("rs", 34)), h("span", { class: "flag-arrow" }, "⇄"), svg(flag("de", 34))),
       h("div", { class: "brand" }, "Pričaj srpski"),
-      h("div", { class: "brand-row" }, h("span", { class: "brand-sub" }, "Sprich Serbisch"), h("span", { class: "brand-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr"))),
-    h("div", { class: "hero-wave", html: '<svg viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 Q25 2 50 10 T100 10 T150 10 T200 10 T250 10 T300 10 T350 10 T400 10 V20 H0Z"/></svg>' })));
+      h("div", { class: "brand-row" },
+        h("span", { class: "flags" }, svg(flag("rs", 34)), h("span", { class: "flag-arrow" }, "⇄"), svg(flag("de", 34))),
+        h("span", { class: "brand-sub" }, "Sprich Serbisch"))),
+    h("div", { class: "brand-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr")));
 
   // Karte „Dein nächster Schritt“
   const nt = nextTask(), anyProgress = MODULES.some(m => steps(m).some(s => stepDone(m, s)));

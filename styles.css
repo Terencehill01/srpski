@@ -292,32 +292,31 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 .legal ul { margin: 6px 0; padding-left: 20px; }
 .legal p { margin: 6px 0; }
 
-/* ---------- Kopfbereich: Titel liegt im Himmel des Belgrad-Bilds (nichts im Bild wird verdeckt) ---------- */
-.hero2 { position: relative; background: #8CC3E2; overflow: hidden; }
-.hero-img { display: block; width: 100%; height: auto; aspect-ratio: 14 / 11; object-fit: cover; }
-.hero2 .gear { top: max(12px, calc(env(safe-area-inset-top) + 6px)); }
-/* Titel-Block: oberes Drittel = verlängerter Himmel */
-.hero-over { position: absolute; left: 0; right: 0; top: 0; padding: 3% 12px 0 5%; padding-top: max(3%, calc(env(safe-area-inset-top) + 6px)); }
-.hero2 .flags { gap: 6px; margin-bottom: 2px; }
-.hero2 .flags .flag { filter: drop-shadow(0 2px 0 rgba(13,40,80,.25)); }
-.hero2 .flag-arrow { color: #fff; font-weight: 800; text-shadow: 0 2px 0 #1D5AA6; }
-/* Sticker-Schrift: weiß, dicke blaue Kontur, kleiner „3D“-Schatten – rund & kindlich */
+/* ---------- Kopfbereich: Titel liegt im Himmel des Belgrad-Bilds (nichts in der Silhouette wird verdeckt) ----------
+   Alle Größen in vw (max. bei 640 px Breite), damit der Titel immer im gleichen Verhältnis zum Bild steht. */
+.hero2 { position: relative; background: #8CC3E2; overflow: hidden; border-radius: 0 0 24px 24px; }
+.hero-img { display: block; width: 100%; height: auto; aspect-ratio: 1400 / 925; object-fit: cover; }
+.hero2 .gear { top: max(10px, calc(env(safe-area-inset-top) + 6px)); }
+.hero-over { position: absolute; left: 0; right: 0; top: 0; padding: min(3vw, 19px) 12px 0 min(5vw, 32px); padding-top: max(min(3vw, 19px), calc(env(safe-area-inset-top) + 6px)); }
+/* Sticker-Schrift: weiß mit blauer Kontur – rund & kindlich */
 .hero2 .brand {
-  margin-right: 52px; font-size: clamp(32px, 10.5vw, 50px); font-weight: 800; line-height: 1; letter-spacing: 0; color: #fff;
+  margin-right: 52px; font-size: min(10.5vw, 67px); font-weight: 800; line-height: 1; letter-spacing: 0; color: #fff;
   text-shadow: 2.5px 0 0 #1D5AA6, -2.5px 0 0 #1D5AA6, 0 2.5px 0 #1D5AA6, 0 -2.5px 0 #1D5AA6,
     1.8px 1.8px 0 #1D5AA6, -1.8px 1.8px 0 #1D5AA6, 1.8px -1.8px 0 #1D5AA6, -1.8px -1.8px 0 #1D5AA6,
     0 5px 0 #12305C, 2px 5px 0 #12305C, -2px 5px 0 #12305C;
 }
+.hero2 .brand-row { display: flex; align-items: center; gap: min(2.4vw, 15px); margin-top: min(2vw, 13px); }
+.hero2 .flags { display: inline-flex; align-items: center; gap: min(1.2vw, 8px); margin: 0; }
+.hero2 .flags svg { width: min(7vw, 45px); height: auto; }
+.hero2 .flags .flag { filter: drop-shadow(0 1.5px 0 rgba(13,40,80,.3)); }
+.hero2 .flag-arrow { color: #fff; font-weight: 800; font-size: min(4vw, 26px); text-shadow: 0 1.5px 0 #1D5AA6; }
+/* Untertitel ohne Umrandung: weiße Schrift mit feiner blauer Kontur */
 .hero2 .brand-sub {
-  display: inline-block; padding: 1px 12px 2px; white-space: nowrap; border-radius: 999px;
-  background: #FFD54A; color: #12305C; font-size: clamp(15px, 4.4vw, 20px); font-weight: 700; line-height: 1.25;
-  box-shadow: 0 3px 0 #D9A400;
+  color: #fff; font-size: min(4.6vw, 29px); font-weight: 700; line-height: 1.1;
+  text-shadow: 1.5px 0 0 #1D5AA6, -1.5px 0 0 #1D5AA6, 0 1.5px 0 #1D5AA6, 0 -1.5px 0 #1D5AA6,
+    1px 1px 0 #1D5AA6, -1px 1px 0 #1D5AA6, 1px -1px 0 #1D5AA6, -1px -1px 0 #1D5AA6, 0 2.5px 0 #12305C;
 }
-.hero2 .brand-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; align-items: center; flex-wrap: nowrap; }
-/* Copyright klein rechts neben dem Untertitel, im Himmel */
-.hero2 .brand-copy { white-space: nowrap; margin: 0; padding: 1px 9px; border-radius: 999px;
-  background: rgba(255,255,255,.82); color: #1E4677; font-size: 11px; font-weight: 600; }
-/* Welliger unterer Rand – weicher, verspielter Übergang zur Seite */
-.hero-wave { position: absolute; left: 0; right: 0; bottom: -1px; height: 16px; line-height: 0; }
-.hero-wave svg { width: 100%; height: 100%; display: block; fill: var(--bg); }
+/* Copyright ohne Umrandung, klein unten auf ruhigem Wasser zwischen Schiff und Segelboot */
+.hero2 .brand-copy { position: absolute; left: 61%; transform: translateX(-50%); bottom: 2.2%; margin: 0; white-space: nowrap;
+  color: #fff; font-size: min(2.9vw, 15px); font-weight: 600; text-shadow: 0 1px 2px rgba(10,40,80,.55); }
 .hero2 + .next-card { margin-top: 14px; }
