@@ -412,6 +412,58 @@ function gateScreen(kind, cfg = {}) {
     v[3] ? h("button", { class: "cta" + (kind === "update" && cfg.updateLink ? " ghost" : ""), onclick: startApp }, v[3]) : null,
     h("p", { class: "gate-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr")));
 }
+// ---------- Beta-Zugang: persönliche Einladungscodes + Nutzungsstatistik ----------
+// Jeder Tester bekommt einen eigenen Link (…/srpski/?c=ABCD-1234). Der Code gilt nur auf wenigen Geräten
+// und kann von Andreas einzeln gesperrt werden. Gemeldet werden nur: App-Start, erledigte Lernschritte, Testergebnisse.
+// Leer lassen = Beta-Schutz aus.
+const BETA_URL = "https://srpski-beta.pricaj-srpski.workers.dev";
+const DEVICE = (() => { try { let d = localStorage.getItem("srpski_dev"); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); localStorage.setItem("srpski_dev", d); } return d; } catch (e) { return "nodevice"; } })();
+const PLATFORM = NATIVE ? "Android-App" : IS_IOS ? "iPhone" : /Android/i.test(navigator.userAgent) ? "Android-Web" : "Computer";
+function betaCode() {
+  const u = new URLSearchParams(location.search).get("c");
+  if (u) { S.code = u.trim().toUpperCase(); save(); history.replaceState(null, "", location.pathname + location.hash); }
+  return S.code || null;
+}
+async function betaActivate(code) {
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 9000);
+  try {
+    const r = await fetch(BETA_URL + "/activate", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal,
+      body: JSON.stringify({ code, device: DEVICE, platform: PLATFORM, build: APP_BUILD }) });
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+const BETA_MSG = {
+  unknown: "Dieser Einladungscode ist unbekannt. Bitte prüfe ihn oder frag Andreas nach deinem persönlichen Link.",
+  blocked: "Dieser Zugang wurde beendet. Bei Fragen wende dich an Andreas.",
+  expired: "Die Testphase für diesen Zugang ist abgelaufen.",
+  full: "Dieser Einladungslink wird schon auf anderen Geräten genutzt. Bitte frag Andreas nach deinem eigenen Link.",
+};
+function codeScreen(reason) {
+  const app = $app(); app.innerHTML = ""; document.body.classList.remove("in-lesson");
+  const inp = h("input", { class: "inp code-inp", placeholder: "z. B. ABCD-1234", autocapitalize: "characters", autocomplete: "off", spellcheck: "false", value: S.code || "" });
+  const go2 = () => { const v = inp.value.trim().toUpperCase(); if (!v) return; S.code = v; save(); startApp(); };
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") go2(); });
+  app.append(h("div", { class: "gate" }, svg(mascot(120, reason ? "sad" : "happy")),
+    h("h1", null, reason ? "Kein Zugang" : "Einladungscode"),
+    h("p", null, reason ? BETA_MSG[reason] || "Zugang nicht möglich." : "Pričaj srpski ist gerade in der Testphase. Bitte gib deinen persönlichen Einladungscode ein."),
+    inp, h("button", { class: "cta", onclick: go2 }, "Weiter"),
+    h("p", { class: "gate-copy" }, "© " + new Date().getFullYear() + " Andreas Venohr")));
+}
+// Ereignisse sammeln und gebündelt senden (bei fehlendem Netz später nachholen)
+function track(type, data) {
+  if (!BETA_URL || !S.code) return;
+  try { S.evq = (S.evq || []).concat([{ ts: Date.now(), type, data: String(data || "").slice(0, 80) }]).slice(-100); save(); } catch (e) {}
+  clearTimeout(track.t); track.t = setTimeout(flushEvents, 1500);
+}
+async function flushEvents() {
+  if (!BETA_URL || !S.code || !(S.evq && S.evq.length)) return;
+  const batch = S.evq.slice(0, 50);
+  try {
+    const r = await fetch(BETA_URL + "/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: S.code, device: DEVICE, events: batch }) });
+    if (r.ok) { S.evq = S.evq.slice(batch.length); save(); }
+  } catch (e) {}
+}
+const modLabel = m => (m.id === 0 ? "Grundlagen" : "Modul " + m.id) + " " + m.title;
 async function startApp() {
   gateScreen("connect");
   let cfg;
@@ -419,6 +471,15 @@ async function startApp() {
   lastCheck = Date.now();
   if (cfg.gesperrt) return gateScreen("locked", cfg);
   if (cfg.mindestVersion && APP_BUILD < cfg.mindestVersion) return gateScreen("update", cfg);
+  if (BETA_URL) {
+    const code = betaCode();
+    if (!code) return codeScreen();
+    let r = null;
+    try { r = await betaActivate(code); } catch (e) { r = S.betaOk ? { ok: true, offline: true } : null; }   // Server kurz weg → wer schon freigeschaltet war, darf weiter
+    if (!r) return gateScreen("offline");
+    if (!r.ok) { S.betaOk = false; save(); return codeScreen(r.reason); }
+    S.betaOk = true; S.betaName = r.name || S.betaName; save(); flushEvents();
+  }
   APP_READY = true;
   // Jeder Start beginnt von vorne: Willkommen → Startseite (nicht mitten in einer alten Lektion)
   if (!location.hash.startsWith("#/recht")) history.replaceState(null, "", location.pathname + location.search);
@@ -473,7 +534,7 @@ function viewWelcome() {
     h("div", { class: "card welcome-list" },
       h("div", null, ico("wifi"), h("span", null, "Zum Starten braucht die App eine Internetverbindung, danach geht's auch offline.")),
       h("div", null, ico("mic"), h("span", null, "Fürs Nachsprechen fragen wir nach dem Mikrofon – nur wenn du es nutzt.")),
-      h("div", null, ico("shield"), h("span", null, "Kein Konto, keine Werbung. Dein Lernfortschritt bleibt auf deinem Gerät."))),
+      h("div", null, ico("shield"), h("span", null, BETA_URL ? "Testphase: Kein Konto, keine Werbung. Zu deinem Einladungscode sehe ich deinen Lernfortschritt und die ungefähre Region – deine IP-Adresse wird nicht gespeichert." : "Kein Konto, keine Werbung. Dein Lernfortschritt bleibt auf deinem Gerät."))),
     h("label", { class: "agree", for: "agree" }, chk, h("span", null, "Ich bin mindestens 13 Jahre alt und akzeptiere die Nutzungsbedingungen. Die Datenschutzerklärung habe ich zur Kenntnis genommen.")),
     h("div", { class: "row center" },
       h("button", { class: "pill", onclick: () => go("#/recht/agb") }, ico("doc", 18), "Nutzungsbedingungen"),
@@ -707,7 +768,7 @@ function viewLearn(m) {
     const label = i < items.length - 1 ? "Weiter" : "Fertig";
     const btn = L.button(canListen ? "Erst richtig nachsprechen" : label, () => {
       if (i < items.length - 1) { i++; show(); }
-      else { modState(m.id).learned = true; addXP(10); finishScreen(L, m, { title: "Wörter gelernt!", lines: [items.length + " neue Wörter & Sätze", "+10 Punkte"], next: nextAfter(m, "learn") }); }
+      else { modState(m.id).learned = true; addXP(10); track("step", modLabel(m) + " · Lernen"); finishScreen(L, m, { title: "Wörter gelernt!", lines: [items.length + " neue Wörter & Sätze", "+10 Punkte"], next: nextAfter(m, "learn") }); }
     }, canListen);
     function unlock(txt) { btn.disabled = false; btn.textContent = txt; }
     say(t); // sofort, ohne künstliche Pause
@@ -724,7 +785,7 @@ function viewSpeak(m) {
   let i = 0, good = 0, streak = 0;
   function show() {
     if (i >= items.length) {
-      modState(m.id).spoken++; addXP(good * 3); save();
+      modState(m.id).spoken++; addXP(good * 3); save(); track("step", modLabel(m) + " · Sprechen");
       return finishScreen(L, m, { title: good >= items.length * 0.7 ? "Toll gesprochen!" : "Weiter üben!", lines: [good + " von " + items.length + " richtig ausgesprochen", "+" + good * 3 + " Punkte"], next: nextAfter(m, "speak") });
     }
     const it = items[i], t = sr(it);
@@ -769,7 +830,7 @@ function viewDialog(m) {
   function step() {
     L.prog(i / lines.length);
     if (i >= lines.length) {
-      modState(m.id).dialog = true; addXP(15);
+      modState(m.id).dialog = true; addXP(15); track("step", modLabel(m) + " · Dialog");
       return L.sheet(true, "Dialog geschafft!", "+15 Punkte", () => finishScreen(L, m, { title: "Gespräch gemeistert!", lines: ["Du hast dich wie im echten Leben unterhalten.", "+15 Punkte"], next: nextAfter(m, "dialog") }));
     }
     const l = lines[i];
@@ -959,6 +1020,7 @@ function viewQuiz(m) {
     const pct = counted ? Math.round(right / counted * 100) : 0;
     const st = modState(m.id), wasBest = st.best;
     st.best = Math.max(st.best, pct); addXP(right * 10); save();
+    track("quiz", modLabel(m) + " · " + pct + " %"); if (pct >= 70) track("step", modLabel(m) + " · Test");
     const passed = pct >= 70, nextMod = MODULES.find(x => x.id === m.id + 1);
     finishScreen(L, m, {
       title: passed ? "Modul bestanden!" : "Fast geschafft!", pct, passed,

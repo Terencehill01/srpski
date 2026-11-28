@@ -482,3 +482,5 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
   .spk-ava svg { width: 48px; height: 48px; }
   .lfoot.tall { max-height: 62vh; }
 }
+
+.code-inp { max-width: 260px; text-align: center; font-size: 22px; letter-spacing: .12em; text-transform: uppercase; }
