@@ -150,6 +150,13 @@ function loadBuf(id) {
     .catch(e => { bufLoading.delete(id); throw e; }));
   return bufLoading.get(id);
 }
+function audioFor(id) {
+  let a = audioCache.get(id);
+  if (!a) { a = new Audio("audio/" + id); a.preload = "auto"; audioCache.set(id, a); if (audioCache.size > 40) audioCache.delete(audioCache.keys().next().value); }
+  return a;
+}
+// nächstes Wort schon im Hintergrund laden, damit es ohne Pause startet
+function preloadSay(text, who) { const id = recId(text, who); if (!id) return; audioFor(id).load(); if (actx) loadBuf(id).catch(() => {}); }
 // sayDone: Promise, das erfüllt ist, sobald die aktuelle Aufnahme zu Ende ist (für „erst Partner, dann deine Antwort“)
 let sayDone = Promise.resolve(), sayDoneRes = null;
 function newSayDone() { if (sayDoneRes) sayDoneRes(); sayDone = new Promise(r => sayDoneRes = r); return sayDoneRes; }
