@@ -131,7 +131,7 @@ let actx = null, curSrc = null, sayToken = null;
 const bufReady = new Map(), bufLoading = new Map(), audioCache = new Map();
 function getCtx() {
   if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { actx = new C(); } catch (e) { return null; } }
-  if (actx.state === "suspended") actx.resume().catch(() => {});
+  if (actx.state !== "running" && actx.state !== "closed") actx.resume().catch(() => {}); // auch „interrupted“ (iPhone nach Mikrofon-Nutzung)
   return actx;
 }
 // Ton beim Antippen freischalten: iPhone/iPad erlauben das nur in „touchend“/„click“ und erst nach einem
@@ -150,42 +150,43 @@ function loadBuf(id) {
     .catch(e => { bufLoading.delete(id); throw e; }));
   return bufLoading.get(id);
 }
+// sayDone: Promise, das erfüllt ist, sobald die aktuelle Aufnahme zu Ende ist (für „erst Partner, dann deine Antwort“)
+let sayDone = Promise.resolve(), sayDoneRes = null;
+function newSayDone() { if (sayDoneRes) sayDoneRes(); sayDone = new Promise(r => sayDoneRes = r); return sayDoneRes; }
 function playBuf(buf) {
   const ctx = getCtx(); const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
-  src.start(0); curSrc = src; src.onended = () => { if (curSrc === src) curSrc = null; };
+  const done = sayDoneRes;
+  src.start(0); curSrc = src; src.onended = () => { if (curSrc === src) curSrc = null; done && done(); };
 }
-function audioFor(id) {
-  let a = audioCache.get(id);
-  if (!a) { a = new Audio("audio/" + id); a.preload = "auto"; audioCache.set(id, a); if (audioCache.size > 40) audioCache.delete(audioCache.keys().next().value); }
-  return a;
-}
-function preloadSay(text, who) { const id = recId(text, who); if (!id) return; audioFor(id).load(); if (actx) loadBuf(id).catch(() => {}); }
 function playEl(id, text, lang, slow, rate) {
   const a = audioFor(id); audioEl = a; try { a.currentTime = 0; } catch (e) {}
   a.preservesPitch = true; a.playbackRate = rate;
-  a.play().catch(() => { if (audioEl === a) ttsSay(text, lang, slow); });
+  const done = sayDoneRes; a.onended = () => done && done();
+  a.play().catch(() => { if (audioEl === a) { ttsSay(text, lang, slow); done && done(); } });
 }
+// iPhone: Nach dem Mikrofon schaltet iOS auf „Aufnahme“ – Ton kommt dann leise aus der Hörmuschel oder gar nicht.
+// Vor dem Abspielen wieder auf „Wiedergabe“ stellen (Audio Session API, iOS 17+).
+function audioMode(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }
 function say(text, lang = "sr", slow = false, who) {
-  stopSpeech();
+  stopSpeech(); audioMode("playback"); newSayDone();
   if (lang === "sr" && typeof AUDIO !== "undefined") {
     const id = recId(text, who);
     if (id) {
       const rate = slow ? 0.7 : Math.min(1.3, Math.max(0.6, S.rate / 0.85));
-      // normales Tempo: Web Audio (sofort); langsam: Audio-Element (hält die Tonhöhe)
+      // normales Tempo: Web Audio (sofort, sobald der Ton einmal per Antippen freigeschaltet ist); langsam: Audio-Element (hält die Tonhöhe)
       const ctx = actx;
-      if (Math.abs(rate - 1) < 0.02 && ctx && ctx.state === "running") {
+      if (Math.abs(rate - 1) < 0.02 && ctx && ctx.__unlocked) {
         const token = {}; sayToken = token;
-        if (bufReady.has(id)) { playBuf(bufReady.get(id)); return; }
-        const el = audioCache.get(id);
-        if (el && el.readyState >= 3) { playEl(id, text, lang, slow, rate); loadBuf(id).catch(() => {}); return; } // schon vorgeladen → sofort
-        loadBuf(id).then(buf => { if (sayToken === token) playBuf(buf); }).catch(() => { if (sayToken === token) playEl(id, text, lang, slow, rate); });
+        const go = buf => { if (sayToken !== token) return; if (ctx.state === "running") playBuf(buf); else ctx.resume().then(() => sayToken === token && playBuf(buf)).catch(() => playEl(id, text, lang, slow, rate)); };
+        if (bufReady.has(id)) { go(bufReady.get(id)); return; }
+        loadBuf(id).then(go).catch(() => { if (sayToken === token) playEl(id, text, lang, slow, rate); });
         return;
       }
       playEl(id, text, lang, slow, rate);
       return;
     }
   }
-  ttsSay(text, lang, slow);
+  ttsSay(text, lang, slow); sayDoneRes && sayDoneRes();
 }
 function ttsSay(text, lang, slow) {
   const rate = slow ? 0.55 : (lang === "sr" ? S.rate : 1);
@@ -248,20 +249,26 @@ function recognizeOnce(lang, targets, hr) {
     stopSpeech();
     try { activeRec && activeRec.abort(); } catch (e) {}
     const r = new SR(); activeRec = r;
-    // Zwischenergebnisse an: Safari liefert oft kein „fertig“-Signal – dann nach kurzer Sprechpause selbst beenden
-    r.lang = lang; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
+    // Zwischenergebnisse an: Safari liefert oft kein „fertig“-Signal – dann nach kurzer Sprechpause selbst beenden.
+    // Bei Sätzen weiterhören, auch wenn man kurz stockt („govorite li … nemački“).
+    const words = t => strip(t).split(" ").filter(Boolean).length;
+    const want = targets ? Math.max(...targets.map(words)) : 1, multi = want > 1;
+    r.lang = lang; r.interimResults = true; r.maxAlternatives = 5; r.continuous = multi;
     let done = false, latest = [], quiet = null;
     const finish = () => { if (done) return; done = true; clearTimeout(quiet); clearTimeout(maxT); try { r.stop(); } catch (e) {} latest.length ? resolve(latest) : reject("no-speech"); };
-    const maxT = setTimeout(finish, 9000);
+    const maxT = setTimeout(finish, multi ? 12000 : 9000);
     // erst jetzt hört das Gerät wirklich zu (iPhone braucht dafür oft eine knappe Sekunde)
     r.onaudiostart = () => { onListening && onListening(); };
     r.onresult = e => {
       onListening && onListening();
+      // alle bisherigen Teilstücke zusammensetzen (bei Sätzen kommen sie einzeln)
+      const prefix = Array.from(e.results).slice(0, -1).map(x => x[0].transcript).join(" ").trim();
       const res = e.results[e.results.length - 1];
-      latest = Array.from(res).map(a => a.transcript).filter(Boolean);
+      latest = Array.from(res).map(a => (prefix + " " + a.transcript).trim()).filter(Boolean);
       clearTimeout(quiet);
       const hit = targets && targets.some(t => t && latest.some(a => sim(hr ? a.replace(/ije/g, "e") : a, t) >= PASS));
-      if (res.isFinal || hit) finish(); else quiet = setTimeout(finish, 1100);
+      if (hit || (res.isFinal && !multi)) finish();
+      else quiet = setTimeout(finish, words(latest[0] || "") < want ? 2200 : 1100);   // Satz noch unvollständig → länger warten
     };
     r.onerror = e => { if (done) return; if ((e.error === "no-speech" || e.error === "aborted") && latest.length) return finish(); done = true; clearTimeout(quiet); clearTimeout(maxT); reject(e.error || "error"); };
     r.onend = () => finish();
@@ -311,6 +318,7 @@ function micWidget(targets, onScore, opts = {}) {
   async function start() {
     if (!(await micConsent())) { status.textContent = "Mikrofon nicht freigegeben – ohne Mikrofon kannst du ohne Sprechen weiter."; onScore && onScore(null, null, "not-allowed"); return; }
     // erst „Einen Moment …“, dann „Jetzt sprechen!“, sobald das Mikrofon wirklich läuft – sonst geht der Wortanfang verloren
+    audioMode("play-and-record");
     btn.classList.add("starting"); status.textContent = "Einen Moment …"; out.innerHTML = "";
     onListening = () => { btn.classList.remove("starting"); btn.classList.add("live"); status.textContent = "Jetzt sprechen!"; onListening = null; };
     if (NATIVE) onListening(); else setTimeout(() => onListening && onListening(), 1500); // Rückfall, falls das Gerät kein Startsignal schickt
@@ -329,7 +337,7 @@ function micWidget(targets, onScore, opts = {}) {
       status.textContent = ERR[err] || ("Fehler: " + err);
       if (IS_IOS) status.append(h("small", { class: "err-code" }, " (Code: " + err + ", " + LAST_LANG + ")"));
       onScore && onScore(null, null, err);
-    } finally { btn.classList.remove("live", "starting"); onListening = null; }
+    } finally { btn.classList.remove("live", "starting"); onListening = null; audioMode("playback"); }
   }
   return box;
 }
@@ -756,6 +764,8 @@ function viewDialog(m) {
     }
     const t = lineSr(l);
     const hint = h("div", { class: "sr-mid" + (showHint ? "" : " hidden-txt") }, t);
+    // deine Antwort vorsprechen, sobald der Partner fertig ist (nur solange die Lösung sichtbar ist)
+    if (showHint) { const myStep = i; sayDone.then(() => setTimeout(() => { if (i === myStep && document.body.contains(hint)) say(t, "sr", false, myVoice()); }, 350)); }
     const cont = () => { bubble(l, true); i++; step(); };
     let fails = 0;
     const skip = h("button", { class: "link", onclick: cont, hidden: canListen ? "" : null }, "Weiter ohne Sprechen →");
