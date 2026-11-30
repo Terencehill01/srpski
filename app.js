@@ -999,7 +999,8 @@ function viewQuiz(m) {
       const target = sr(q.it);
       const inp = h("input", { class: "inp", placeholder: "Auf Serbisch schreiben …", autocapitalize: "off", autocomplete: "off", spellcheck: "false" });
       const keys = h("div", { class: "keys" }, ["č", "ć", "š", "ž", "đ", "dž"].map(c => h("button", { class: "key", onclick: () => { inp.value += c; inp.focus(); check.disabled = false; } }, c)));
-      area.append(h("div", { class: "l-title" }, "Schreib auf Serbisch"), speaker(who, [q.it.pic && !isNumPic(q.it.pic) ? emo(q.it.pic, "emo-in") : null, h("b", null, q.it.de)]), inp, keys);
+      area.append(h("div", { class: "l-title" }, "Schreib auf Serbisch"), speaker(who, [q.it.pic && !isNumPic(q.it.pic) ? emo(q.it.pic, "emo-in") : null, h("b", null, q.it.de)]), inp, keys,
+        h("p", { class: "keys-hint" }, "Serbische Buchstaben fehlen auf deiner Tastatur? Einfach oben antippen."));
       const check = L.button("Prüfen", () => {
         const v = inp.value.trim(); if (!v) return;
         const exact = norm(v) === norm(target), loose = strip(v) === strip(target), close = sim(v, target) >= 0.88;
