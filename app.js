@@ -1154,3 +1154,19 @@ if (!NATIVE && "serviceWorker" in navigator && location.protocol.startsWith("htt
     }).catch(() => {});
   }, 3000));
 }
+// Neue Version automatisch übernehmen, auch wenn die App nur aus dem Hintergrund zurückgeholt (nicht neu geladen) wird:
+// Versionsname aus sw.js („srpski-vNN“) beim Start merken, beim Zurückkommen vergleichen.
+// Neu geladen wird nie mitten in einer Übung – dann erst beim nächsten Wechsel auf die Startseite.
+if (location.protocol.startsWith("http")) {
+  const swVer = () => fetch("sw.js?v=" + Date.now(), { cache: "no-store" }).then(r => r.text()).then(t => (t.match(/srpski-v\d+/) || [])[0] || null).catch(() => null);
+  let myVer = null, lastVerCheck = 0, updateReady = false;
+  swVer().then(v => { myVer = v; lastVerCheck = Date.now(); });
+  const reloadIfSafe = () => { if (updateReady && !document.body.classList.contains("in-lesson")) location.reload(); };
+  window.addEventListener("hashchange", reloadIfSafe);
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState !== "visible" || !myVer || Date.now() - lastVerCheck < 60e3) return;
+    lastVerCheck = Date.now();
+    const v = await swVer();
+    if (v && v !== myVer) { updateReady = true; reloadIfSafe(); }
+  });
+}
