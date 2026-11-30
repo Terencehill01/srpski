@@ -810,7 +810,7 @@ function viewSpeak(m) {
     let counted = false, fails = 0;
     L.body.append(h("div", { class: "l-title" }, hide ? "Sag es auf Serbisch" : "Sprich nach"),
       speaker(who, [h("div", null, it.pic && !isNumPic(it.pic) ? emo(it.pic, "emo-in") : null, it.de), h("div", { class: "bub-sr" }, txt, " ", speakBtn(t, "sm"))]),
-      hide ? h("button", { class: "link", onclick: e => { txt.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Lösung zeigen") : null,
+      hide ? h("button", { class: "link", onclick: e => { txt.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Lösung zeigen") : "",   // "" statt null: append(null) schreibt sonst „null“ hin
       micWidget([t], (s, heard, err) => {
         if (counted) return;
         if (s != null && s >= PASS) { counted = true; good++; streak++; L.combo(streak); L.sheet(true, pick(PRAISE), t, next); }
@@ -1018,7 +1018,7 @@ function viewQuiz(m) {
       let tries = 0, finished = false;
       area.append(h("div", { class: "l-title" }, hide ? "Sag es auf Serbisch" : "Sprich nach"),
         speaker(who, [h("div", null, q.it.de), txt, hide ? null : h("span", null, " ", speakBtn(t, "sm"))]),
-        hide ? h("button", { class: "link", onclick: e => { txt.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Tipp anzeigen") : null,
+        hide ? h("button", { class: "link", onclick: e => { txt.classList.remove("hidden-txt"); e.target.remove(); } }, ico("bulb", 18), "Tipp anzeigen") : "",
         micWidget([t], (s, heard, err) => {
           if (finished) return;
           if (s == null) { if (isTechErr(err)) { nb.hidden = false; } return; }
