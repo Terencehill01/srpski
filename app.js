@@ -348,6 +348,7 @@ function micWidget(targets, onScore, opts = {}) {
       out.append(h("div", { class: "heard" }, "Erkannt: „" + heard + "“"));
       if (!opts.noDiff) out.append(wordDiff(best.t, best.a));
       onScore && onScore(s, heard);
+      iosMicTip();
     } catch (err) {
       status.textContent = ERR[err] || ("Fehler: " + err);
       if (IS_IOS) status.append(h("small", { class: "err-code" }, " (Code: " + err + ", " + LAST_LANG + ")"));
@@ -514,6 +515,19 @@ async function micConsent() {
     ok: "Weiter", cancel: "Jetzt nicht" });
   if (ok) { S.micInfo = true; save(); }
   return ok;
+}
+
+// iPhone/Safari fragt bei Web-Apps oft jedes Mal nach dem Mikrofon → nach der 2. erfolgreichen Sprechübung einmalig erklären, wie man es dauerhaft erlaubt
+function iosMicTip() {
+  if (!IS_IOS || NATIVE || S.iosMicTip) return;
+  S.micUses = (S.micUses || 0) + 1; save();
+  if (S.micUses < 2) return;
+  S.iosMicTip = true; save();
+  const home = navigator.standalone === true;
+  setTimeout(() => dialogBox({ icon: ico("mic", 30), title: "Fragt dein iPhone ständig nach dem Mikrofon?",
+    text: "So erlaubst du es dauerhaft: In Safari links neben der Adresse auf „aA“ tippen → „Website-Einstellungen“ → Mikrofon auf „Erlauben“. Oder für alle Seiten: Einstellungen → Apps → Safari → Mikrofon → „Erlauben“."
+      + (home ? " Hinweis: Über das Symbol auf dem Home-Bildschirm fragt das iPhone leider oft einmal pro Start – in Safari geöffnet passiert das nicht." : ""),
+    ok: "Verstanden" }), 1500);
 }
 
 // ---------- Willkommen: Zustimmung ab 13 Jahren ----------
