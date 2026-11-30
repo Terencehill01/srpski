@@ -143,7 +143,9 @@ function unlockAudio() {
 for (const ev of ["touchend", "click", "keydown"]) document.addEventListener(ev, unlockAudio, { capture: true });
 // Aufnahmen, die laut automatischer Aussprache-Prüfung (ElevenLabs Speech-to-Text, 28.11.2026) falsch klingen
 // (z. B. „jaje“ wie „džaje“, „ime“ wie englisch „I'm“) → stattdessen die andere Stimme verwenden, bis sie neu aufgenommen sind
-const BAD_REC = new Set(["f|vi", "m|majka", "f|džem", "f|ime", "f|ona", "f|ja", "f|jaja", "f|jaje", "f|supa", "f|paradajz", "f|pijaca", "f|Prijatno!", "f|ti", "f|mi", "f|Udata sam."]);
+const BAD_REC = new Set(["f|vi", "m|majka", "f|džem", "f|ime", "f|ona", "f|ja", "f|jaja", "f|jaje", "f|supa", "f|paradajz", "f|pijaca", "f|Prijatno!", "f|ti", "f|mi", "f|Udata sam.",
+  // 30.11.2026 von Andreas am Handy gehört: Daniel spricht „piva“, „razun“, „mjeso“, „djeftino“ → weibliche Stimme nehmen
+  "m|pivo", "m|račun", "m|Račun, molim.", "m|meso", "m|jeftino"]);
 function recId(text, who) {
   if (typeof AUDIO === "undefined") return null;
   let tag = who || CUR_VOICE; const other = tag === "f" ? "m" : "f";
