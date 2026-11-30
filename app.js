@@ -436,7 +436,7 @@ const BETA_MSG = {
   unknown: "Dieser Einladungscode ist unbekannt. Bitte prüfe ihn oder frag Andreas nach deinem persönlichen Link.",
   blocked: "Dieser Zugang wurde beendet. Bei Fragen wende dich an Andreas.",
   expired: "Die Testphase für diesen Zugang ist abgelaufen.",
-  full: "Dieser Einladungslink wird schon auf anderen Geräten genutzt. Bitte frag Andreas nach deinem eigenen Link.",
+  full: "Dieser Einladungslink wird schon auf einem anderen Gerät genutzt. Bitte frag Andreas nach deinem eigenen Link.",
 };
 function codeScreen(reason) {
   const app = $app(); app.innerHTML = ""; document.body.classList.remove("in-lesson");
