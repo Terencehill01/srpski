@@ -275,7 +275,8 @@ function recognizeOnce(lang, targets, hr) {
     const finish = () => { if (done) return; done = true; clearTimeout(quiet); clearTimeout(maxT); try { r.stop(); } catch (e) {} latest.length ? resolve(latest) : reject("no-speech"); };
     const maxT = setTimeout(finish, multi ? 12000 : 9000);
     // erst jetzt hört das Gerät wirklich zu (iPhone braucht dafür oft eine knappe Sekunde)
-    r.onaudiostart = () => { onListening && onListening(); };
+    // iPhone meldet „Ton läuft“ etwas bevor die Erkennung wirklich mitschreibt → „Jetzt sprechen!“ eine Spur später zeigen
+    r.onaudiostart = () => { setTimeout(() => { onListening && onListening(); }, IS_IOS ? 400 : 150); };
     r.onresult = e => {
       onListening && onListening();
       // alle bisherigen Teilstücke zusammensetzen (bei Sätzen kommen sie einzeln)
@@ -319,11 +320,51 @@ const speakBtn = (text, cls = "", who) => h("button", { class: "snd " + cls, "ar
 function speaker(charId, bubbleKids, mood = "talk") {
   return h("div", { class: "speaker" }, h("div", { class: "spk-ava" }, svg(avatar(charId, 84, mood, false))), h("div", { class: "spk-bub" }, bubbleKids));
 }
-function wordDiff(target, spoken) {
-  const sw = strip(spoken).split(" ");
-  return h("div", { class: "diff" }, norm(target).split(" ").filter(Boolean).map(w => {
-    const s0 = strip(w), ok = sw.some(x => x === s0 || (s0.length > 3 && lev(x, s0) <= 1));
-    return h("span", { class: ok ? "ok" : "bad" }, w + " ");
+// Ein Wort gilt als gehört, wenn es gleich klingt (Lautvergleich wie beim Gesamtergebnis) – nicht nur bei exakt gleicher Schreibung.
+// Bei deutscher Ersatz-Erkennung (iPhone) zusätzlich gegen die Lautschrift vergleichen.
+function wordHeard(w, sw, sp) {
+  const cands = [w]; if (LAST_LANG === "de-DE") cands.push(laut(w));
+  return cands.some(c => {
+    const s0 = strip(c), p0 = phon(c);
+    return sw.some(x => x === s0 || simRaw(x, s0) >= 0.7 || (s0.length > 3 && lev(x, s0) <= 1))
+      || sp.some(x => x === p0 || simRaw(x, p0) >= 0.7 || (Math.max(x.length, p0.length) <= 4 && lev(x, p0) <= 1));
+  });
+}
+// Hat die Erkennung den Satzanfang verschluckt (Mikrofon lief noch nicht ganz), der Rest passt aber?
+function cutStart(target, spoken) {
+  const tw = norm(target).split(" ").filter(Boolean), sw = strip(spoken).split(" ").filter(Boolean), sp = sw.map(phon);
+  return tw.length >= 3 && !wordHeard(tw[0], sw, sp) && wordHeard(tw[1], sw.slice(0, 2), sp.slice(0, 2));
+}
+// Alle gehörten Wörter aus allen Erkennungs-Varianten – plus zusammengezogene Nachbarn („da dobijem“ ↔ „dadobijem“)
+// und getrennte Wörter („jelov nik“ → „jelovnik“). Bei normalem Sprechtempo schreibt die Erkennung oft so.
+function heardWords(alts) {
+  const set = new Set();
+  for (const a of alts) {
+    const w = strip(a).split(" ").filter(Boolean);
+    w.forEach((x, i) => { set.add(x); if (w[i + 1]) set.add(x + w[i + 1]); });
+  }
+  return [...set];
+}
+// Zielwort i gehört? Auch wenn die Erkennung es mit dem Nachbarwort zusammengezogen hat („lida“, „dadobijem“)
+// oder ein langes Wort in einem längeren gehörten Stück steckt.
+function tokOk(tw, i, sw, sp) {
+  const w = tw[i], s0 = strip(w);
+  if (wordHeard(w, sw, sp)) return true;
+  if (s0.length > 3 && sw.some(x => x.length > s0.length && x.includes(s0))) return true;
+  const pair = (a, b) => { const j = strip(a) + strip(b); return sw.some(x => x === j || (j.length > 5 && simRaw(x, j) >= 0.8)) || sp.some(x => x === phon(j)); };
+  return (i + 1 < tw.length && pair(w, tw[i + 1])) || (i > 0 && pair(tw[i - 1], w));
+}
+// Anteil der Zielwörter, die in irgendeiner Erkennungs-Variante vorkommen (0…1)
+function wordCover(target, alts) {
+  const tw = norm(target).split(" ").filter(Boolean), sw = heardWords(alts), sp = sw.map(phon);
+  return tw.length ? tw.filter((w, i) => tokOk(tw, i, sw, sp)).length / tw.length : 0;
+}
+function wordDiff(target, spoken, alts, passed) {
+  const sw = heardWords(alts && alts.length ? [spoken, ...alts] : [spoken]), sp = sw.map(phon), cut = cutStart(target, spoken);
+  const tw = norm(target).split(" ").filter(Boolean);
+  return h("div", { class: "diff" }, tw.map((w, i) => {
+    const ok = tokOk(tw, i, sw, sp);
+    return h("span", { class: ok ? "ok" : ((i === 0 && cut) || passed ? "miss" : "bad") }, w + " ");
   }));
 }
 function micWidget(targets, onScore, opts = {}) {
@@ -338,17 +379,27 @@ function micWidget(targets, onScore, opts = {}) {
     audioMode("play-and-record");
     btn.classList.add("starting"); status.textContent = "Einen Moment …"; out.innerHTML = "";
     onListening = () => { btn.classList.remove("starting"); btn.classList.add("live"); status.textContent = "Jetzt sprechen!"; onListening = null; };
-    if (NATIVE) onListening(); else setTimeout(() => onListening && onListening(), 1500); // Rückfall, falls das Gerät kein Startsignal schickt
+    if (NATIVE) onListening(); else setTimeout(() => onListening && onListening(), 2500); // Rückfall, falls das Gerät kein Startsignal schickt (nicht zu früh, sonst spricht man ins Leere)
     try {
       const alts = await recognize(opts.lang || "sr-RS", opts.noDiff ? null : targets);
       let best = { s: -1, a: "", t: targets[0] };
       // mit deutscher Erkennung (iPhone-Ersatz) zusätzlich gegen die Lautschrift vergleichen: „Tschai“ ≈ [tschaj]
-      for (const a of alts) for (const t of targets) { const s = Math.max(sim(a, t), LAST_LANG === "de-DE" ? sim(a, laut(t)) : 0); if (s > best.s) best = { s, a, t }; }
+      for (const a of alts) for (const t of targets) {
+        let s = Math.max(sim(a, t), LAST_LANG === "de-DE" ? sim(a, laut(t)) : 0);
+        // Satzanfang verschluckt (Erkennung startete zu spät), Rest richtig → zählt, wenn der Rest sehr gut passt
+        if (cutStart(t, a)) { const rest = norm(t).split(" ").slice(1).join(" "); s = Math.max(s, sim(a, rest), LAST_LANG === "de-DE" ? sim(a, laut(rest)) : 0); }
+        if (s > best.s) best = { s, a, t };
+      }
+      // Satz: jedes Wort kam in irgendeiner Variante an → bestanden (die Erkennung verteilt Sätze oft auf mehrere Varianten)
+      if (!opts.noDiff && alts.length) for (const t of targets) if (norm(t).split(" ").filter(Boolean).length >= 2 && wordCover(t, alts) === 1 && best.s < PASS) {
+        const a = alts.reduce((x, y) => sim(y, t) > sim(x, t) ? y : x); best = { s: PASS, a, t };
+      }
       const heard = cyrToLat(best.a), s = best.s;
       if (!opts.noDiff) status.textContent = s >= PASS ? "Sehr gut – richtig!" : s >= 0.55 ? "Fast! Nochmal – du schaffst das." : "Hör noch mal genau hin und versuch es erneut.";
       else status.textContent = opts.prompt || "Tippe & sprich";
       out.append(h("div", { class: "heard" }, "Erkannt: „" + heard + "“"));
-      if (!opts.noDiff) out.append(wordDiff(best.t, best.a));
+      if (!opts.noDiff) out.append(wordDiff(best.t, best.a, alts, s >= PASS));
+      if (!opts.noDiff && cutStart(best.t, best.a)) out.append(h("div", { class: "small muted" }, "Der Anfang kam nicht an – beim nächsten Mal nach „Jetzt sprechen!“ kurz durchatmen, dann los."));
       onScore && onScore(s, heard);
       iosMicTip();
     } catch (err) {

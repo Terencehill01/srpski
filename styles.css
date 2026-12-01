@@ -225,6 +225,7 @@ a.link-cta { text-decoration: none; text-align: center; line-height: 32px; }
 .heard { color: var(--muted); font-size: var(--fs-sm); }
 .diff { font-size: var(--fs-lg); margin-top: 4px; }
 .diff .ok { color: var(--success-d); font-weight: 700; } .diff .bad { color: var(--bad); font-weight: 700; text-decoration: underline wavy; }
+.diff .miss { color: var(--muted, #8a97a3); font-weight: 700; }
 
 /* Dialog */
 .chat { display: flex; flex-direction: column; gap: 12px; }
