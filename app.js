@@ -481,7 +481,11 @@ async function startApp() {
     try { r = await betaActivate(code); } catch (e) { r = S.betaOk ? { ok: true, offline: true } : null; }   // Server kurz weg → wer schon freigeschaltet war, darf weiter
     if (!r) return gateScreen("offline");
     if (!r.ok) { S.betaOk = false; save(); return codeScreen(r.reason); }
-    S.betaOk = true; S.betaName = r.name || S.betaName; save(); flushEvents();
+    // iPhone-Umzug: Home-Bildschirm-App übernimmt den Fortschritt aus Safari (nur wenn hier noch nichts gelernt wurde)
+    if (r.state && !S.xp && !Object.keys(S.mods).length) {
+      try { S = Object.assign({}, defaultState, JSON.parse(r.state), { code: S.code, pushOffer: true }); } catch (e) {}
+    }
+    S.betaOk = true; S.betaName = r.name || S.betaName; save(); flushEvents(); pushRefresh();
   }
   APP_READY = true;
   // Jeder Start beginnt von vorne: Willkommen → Startseite (nicht mitten in einer alten Lektion)
@@ -530,6 +534,75 @@ function iosMicTip() {
     text: "So erlaubst du es dauerhaft: In Safari links neben der Adresse auf „aA“ tippen → „Website-Einstellungen“ → Mikrofon auf „Erlauben“. Oder für alle Seiten: Einstellungen → Apps → Safari → Mikrofon → „Erlauben“."
       + (home ? " Hinweis: Über das Symbol auf dem Home-Bildschirm fragt das iPhone leider oft einmal pro Start – in Safari geöffnet passiert das nicht." : ""),
     ok: "Verstanden" }), 1500);
+}
+
+// ---------- Tägliche Erinnerung um 18 Uhr (Web Push über den Beta-Server) ----------
+// Der Server schickt die Nachricht nur an Tagen, an denen noch kein Lernschritt erledigt wurde.
+// iPhone: Push gibt es nur für Apps auf dem Home-Bildschirm. Die haben einen eigenen Speicher – deshalb „Umzug“:
+// Safari hinterlegt Fortschritt + Freigabe 2 Std. auf dem Server, die Home-Bildschirm-App übernimmt beides nach Code-Eingabe.
+const VAPID_PUB = "BI-ww4V_5gIj_Jsq--rIcQ8vBwv4KoDGYEuQa_bXNA7Efj5ZY5LrpiweQVZ4GYoJ8b9g-LClkS0bf1ifw217BnQ";
+const PUSH_OK = !NATIVE && !!BETA_URL && window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const pushNeedsHome = () => IS_IOS && !NATIVE && !!BETA_URL && navigator.standalone !== true;
+const pushPossible = () => !!S.code && (PUSH_OK || pushNeedsHome());
+const b64key = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const betaPost = (path, extra) => fetch(BETA_URL + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ code: S.code, device: DEVICE }, extra)) });
+async function pushSend(sub) {
+  const r = await betaPost("/push/sub", { sub: sub.toJSON(), tz: new Date().getTimezoneOffset(), hour: 18 });
+  if (!r.ok) throw new Error("server");
+}
+// Muss direkt aus einem Tippen heraus aufgerufen werden (sonst fragt das Gerät nicht nach der Erlaubnis)
+async function pushOn() {
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") return perm;
+  const reg = await navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready);
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64key(VAPID_PUB) });
+  await pushSend(sub);
+  S.push = true; save(); return "ok";
+}
+async function pushOff() {
+  S.push = false; save();
+  try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {}
+  try { await betaPost("/push/unsub"); } catch (e) {}
+}
+// Beim Start still auffrischen (Zeitzone nach einer Reise, erneuertes Abo); Erlaubnis entzogen → aus
+async function pushRefresh() {
+  if (!S.push || !PUSH_OK) return;
+  if (Notification.permission !== "granted") { S.push = false; save(); return; }
+  try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) await pushSend(sub); else { S.push = false; save(); } } catch (e) {}
+}
+async function pushEnable() {
+  if (pushNeedsHome()) return homeGuide();
+  let res; try { res = await pushOn(); } catch (e) { res = "error"; }
+  if (res === "ok") return dialogBox({ icon: ico("check", 30), title: "Erinnerung ist an", text: "Ab heute erinnere ich dich um 18 Uhr – aber nur, wenn du an dem Tag noch nicht geübt hast. Ausschalten kannst du sie jederzeit in den Einstellungen.", ok: "Super" });
+  return dialogBox({ icon: ico("shield", 30), title: res === "denied" ? "Mitteilungen sind blockiert" : "Hat nicht geklappt",
+    text: res === "denied" ? "Dein Gerät erlaubt dieser App keine Mitteilungen. Du kannst sie in den Einstellungen deines Geräts bzw. Browsers für diese Seite erlauben und es dann hier nochmal versuchen." : "Die Erinnerung konnte gerade nicht eingerichtet werden. Bitte prüfe die Internetverbindung und versuch es später in den Einstellungen nochmal.", ok: "OK" });
+}
+// iPhone in Safari: Umzug auf den Home-Bildschirm erklären und vorbereiten
+async function homeGuide() {
+  const st = Object.assign({}, S); for (const k of ["evq", "code", "betaOk", "betaName", "push", "pushAsked", "pushOffer"]) delete st[k];
+  let ready = false;
+  try { ready = (await betaPost("/handoff", { state: JSON.stringify(st) })).ok; } catch (e) {}
+  const li = t => h("li", null, t);
+  const ok = await dialogBox({ icon: ico("bell", 30), title: "Erinnerung auf dem iPhone",
+    text: [ "Auf dem iPhone kommen Erinnerungen nur an, wenn die App auf dem Home-Bildschirm liegt:",
+      h("ol", { class: "dlg-steps" },
+        li("Unten in Safari auf das Teilen-Symbol tippen (Quadrat mit Pfeil) → „Zum Home-Bildschirm“."),
+        li("Die App über das neue Symbol öffnen."),
+        li(h("span", null, "Einmal deinen Code eingeben: ", h("b", null, S.code), ready ? " – dein Fortschritt wird übernommen." : "")),
+        li("Erinnerung einschalten – die App fragt dich danach.")),
+      ready ? "Das klappt in den nächsten 2 Stunden. Danach bitte nur noch das Symbol auf dem Home-Bildschirm benutzen." : "Hinweis: Gerade keine Verbindung zum Server – dein Fortschritt kann diesmal nicht mitgenommen werden." ],
+    ok: "Code kopieren", cancel: "Schließen" });
+  if (ok) try { await navigator.clipboard.writeText(S.code); } catch (e) {}
+}
+// Einmalig nach einer geschafften Lektion anbieten
+function pushOffer() {
+  if (S.push || S.pushAsked || !pushPossible()) return;
+  S.pushAsked = true; save();
+  setTimeout(async () => {
+    const ok = await dialogBox({ icon: ico("bell", 30), title: "Tägliche Erinnerung?",
+      text: "Soll ich dich jeden Abend um 18 Uhr kurz erinnern? Nur an Tagen, an denen du noch nicht geübt hast.", ok: "Ja, erinnere mich", cancel: "Nein danke" });
+    if (ok) pushEnable();
+  }, 1200);
 }
 
 // ---------- Willkommen: Zustimmung ab 13 Jahren ----------
@@ -630,6 +703,13 @@ function stepDots(m) { return h("div", { class: "dots" }, steps(m).map(s => h("s
 function viewHome() {
   const wrap = h("div", { class: "home" });
   // Kopfbereich: Titel liegt im (verlängerten) Himmel des Belgrad-Bilds – kein Turm, Kreuz oder Figur wird verdeckt
+  // Nach dem iPhone-Umzug auf den Home-Bildschirm: Erinnerung gleich anbieten (Tippen auf „Ja“ = nötige Nutzer-Geste)
+  if (S.pushOffer) {
+    delete S.pushOffer; save();
+    if (PUSH_OK && !S.push) setTimeout(async () => {
+      if (await dialogBox({ icon: ico("bell", 30), title: "Fortschritt übernommen", text: "Willkommen auf dem Home-Bildschirm! Soll ich dich jetzt jeden Abend um 18 Uhr erinnern, wenn du noch nicht geübt hast?", ok: "Ja, Erinnerung einschalten", cancel: "Später" })) pushEnable();
+    }, 600);
+  }
   wrap.append(h("header", { class: "hero2" },
     h("img", { class: "hero-img", src: "images/belgrad-hero-800.jpg", srcset: "images/belgrad-hero-800.jpg 800w, images/belgrad-hero.jpg 1400w", sizes: "(max-width: 640px) 100vw, 640px", alt: "Belgrad: Festung Kalemegdan mit Pobednik, Hram Svetog Save, Beograđanka und die Sava", width: "1400", height: "925" }),
     h("button", { class: "gear", onclick: () => go("#/settings"), "aria-label": "Einstellungen" }, ico("gear", 22)),
@@ -1063,6 +1143,7 @@ function finishScreen(L, m, o) {
     h("div", { class: "fin-mod" }, (m.id === 0 ? "Grundlagen" : "Modul " + m.id) + " · " + m.title, stepDots(m)),
     nx ? h("div", { class: "fin-next" }, h("small", null, "Als Nächstes"), h("b", null, (nx.m.id !== m.id ? nx.m.title + " – " : "") + STEP[nx.s][1]), h("span", null, STEP_DESC[nx.s] + " · ca. " + stepMinutes(nx.m, nx.s) + " Min.")) : null));
   if (o.passed !== false) L.body.append(h("div", { class: "confetti" }, Array.from({ length: 18 }, (_, k) => h("i", { style: `left:${k * 5.5}%;animation-delay:${(k % 6) * 0.15}s;background:${["#D63D45", "#3A7EA8", "#F2B705", "#8CC4EE"][k % 4]}` }))));
+  if (o.passed !== false) pushOffer();
   if (o.passed === false) {
     L.button("Nochmal versuchen", () => route());
   } else {
@@ -1115,6 +1196,27 @@ function viewFree() {
 }
 
 // ---------- Einstellungen ----------
+function pushCard() {
+  if (NATIVE || !BETA_URL || !S.code) return null;
+  const card = h("div", { class: "card" }, h("b", null, "Tägliche Erinnerung um 18 Uhr"));
+  if (pushNeedsHome()) {
+    card.append(h("p", { class: "small" }, "Auf dem iPhone geht das nur, wenn die App auf dem Home-Bildschirm liegt. Dein Fortschritt wird dabei übernommen."),
+      h("div", { class: "row" }, h("button", { class: "pill", onclick: () => homeGuide() }, ico("bell", 18), "Auf dem iPhone einrichten")));
+    return card;
+  }
+  if (!PUSH_OK) { card.append(h("p", { class: "small" }, "Dein Browser unterstützt keine Erinnerungen.")); return card; }
+  const info = h("p", { class: "small" });
+  const setInfo = () => info.textContent = S.push ? "An: Ich erinnere dich nur an Tagen, an denen du noch nicht geübt hast."
+    : Notification.permission === "denied" ? "Mitteilungen sind für diese Seite blockiert – erlaube sie in den Einstellungen deines Geräts bzw. Browsers." : "Aus.";
+  const box = h("input", { type: "checkbox", checked: S.push ? "" : null, onchange: async e => {
+    box.disabled = true;
+    if (e.target.checked) { await pushEnable(); box.checked = !!S.push; } else await pushOff();
+    box.disabled = false; setInfo();
+  } });
+  setInfo();
+  card.append(h("label", { class: "radio" }, box, "Erinnerung einschalten"), info);
+  return card;
+}
 function viewSettings() {
   const wrap = h("div", null, topbar("Einstellungen"));
   const avaBox = h("div", { class: "row center" }, svg(avatar(me(), 72)));
@@ -1133,6 +1235,7 @@ function viewSettings() {
     h("div", { class: "card" },
       h("label", { class: "radio" }, h("input", { type: "checkbox", checked: S.laut ? "" : null, onchange: e => { S.laut = e.target.checked; save(); } }), "Aussprachehilfe in deutscher Lautschrift")),
     h("div", { class: "card" }, h("b", null, "Spracherkennung"), h("p", { class: "small" }, canListen ? "Verfügbar (braucht Internet)." : "Nicht verfügbar in diesem Browser.")),
+    pushCard(),
     h("div", { class: "card" }, h("b", null, "Extras"), h("p", { class: "small" }, "Sprich einen Satz auf Serbisch oder Deutsch – die App zeigt dir die Übersetzung."), h("div", { class: "row" }, h("button", { class: "pill", onclick: () => go("#/free") }, "🎙️ Übersetzer öffnen"))),
     h("div", { class: "card" }, h("b", null, "Rechtliches"),
       h("div", { class: "row" },
@@ -1140,7 +1243,7 @@ function viewSettings() {
         h("button", { class: "pill", onclick: () => go("#/recht/agb") }, ico("doc", 18), "Nutzungsbedingungen")),
       h("p", { class: "small" }, "Mikrofon: " + (S.micInfo ? "freigegeben (ändern in den Geräte-Einstellungen)" : "noch nicht angefragt") + " · Zugestimmt am " + (S.legalDate ? new Date(S.legalDate).toLocaleDateString("de-DE") : "–")),
       h("p", { class: "small" }, "Pričaj srpski · Version " + APP_BUILD + " · © " + new Date().getFullYear() + " Andreas Venohr. Alle Rechte vorbehalten.")),
-    h("button", { class: "cta danger", onclick: () => { if (confirm("Wirklich den ganzen Fortschritt löschen?")) { S = Object.assign({}, defaultState, { legal: S.legal, legalDate: S.legalDate, micInfo: S.micInfo }); save(); go("#/"); } } }, "Fortschritt zurücksetzen")));
+    h("button", { class: "cta danger", onclick: () => { if (confirm("Wirklich den ganzen Fortschritt löschen?")) { S = Object.assign({}, defaultState, { legal: S.legal, legalDate: S.legalDate, micInfo: S.micInfo, code: S.code, betaOk: S.betaOk, betaName: S.betaName, push: S.push, pushAsked: S.pushAsked }); save(); go("#/"); } } }, "Fortschritt zurücksetzen")));
   return wrap;
 }
 

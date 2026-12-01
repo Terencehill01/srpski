@@ -1,5 +1,5 @@
 // Service Worker: macht die App offline nutzbar – inklusive aller Sprachaufnahmen (Spracherkennung braucht Internet).
-const CACHE = "srpski-v60";
+const CACHE = "srpski-v61";
 const FILES = ["./", "./index.html", "./styles.css", "./data.js", "./art.js", "./landmarks.js", "./legal.js", "./app.js", "./audio/index.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png", "./fonts/baloo2-latin.woff2", "./fonts/baloo2-latin-ext.woff2", "./images/emoji/index.js", "./images/kilim-band.svg", "./images/kilim-diamond.svg", "./images/flag-rs.svg", "./images/flag-de.svg", "./images/belgrad-hero-800.jpg"];
 const LATER = Array.from({ length: 13 }, (_, i) => "./images/lm-" + String(i + 1).padStart(2, "0") + ".jpg").concat(["./images/belgrad-hero.jpg"]);
@@ -33,6 +33,19 @@ async function warm() {
   warming = false;
 }
 self.addEventListener("message", e => { if (e.data === "warm") e.waitUntil ? e.waitUntil(warm()) : warm(); });
+// Tägliche Erinnerung (Push vom Beta-Server) anzeigen; Tippen öffnet die App bzw. holt sie nach vorne
+self.addEventListener("push", e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) {}
+  e.waitUntil(self.registration.showNotification(d.title || "Pričaj srpski", {
+    body: d.body || "Zeit für ein paar Minuten Serbisch!", icon: "icons/icon-192.png", badge: "icons/icon-192.png", tag: "erinnerung", lang: "de" }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    for (const c of list) if ("focus" in c) return c.focus();
+    return self.clients.openWindow("./");
+  }));
+});
 // Aufnahmen: Cache zuerst. App-Dateien: Netzwerk zuerst (damit Updates ankommen), sonst Cache.
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
