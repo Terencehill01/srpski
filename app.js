@@ -629,21 +629,61 @@ async function pushEnable() {
     text: res === "denied" ? "Dein Gerät erlaubt dieser App keine Mitteilungen. Du kannst sie in den Einstellungen deines Geräts bzw. Browsers für diese Seite erlauben und es dann hier nochmal versuchen." : "Die Erinnerung konnte gerade nicht eingerichtet werden. Bitte prüfe die Internetverbindung und versuch es später in den Einstellungen nochmal.", ok: "OK" });
 }
 // iPhone in Safari: Umzug auf den Home-Bildschirm erklären und vorbereiten
-async function homeGuide() {
-  const st = Object.assign({}, S); for (const k of ["evq", "code", "betaOk", "betaName", "push", "pushAsked", "pushOffer"]) delete st[k];
+// install = true: allgemeiner „Als App installieren“-Hinweis; sonst wegen der Erinnerung
+async function homeGuide(install) {
   let ready = false;
-  try { ready = (await betaPost("/handoff", { state: JSON.stringify(st) })).ok; } catch (e) {}
+  if (S.code && BETA_URL) {
+    const st = Object.assign({}, S); for (const k of ["evq", "code", "betaOk", "betaName", "push", "pushAsked", "pushOffer"]) delete st[k];
+    try { ready = (await betaPost("/handoff", { state: JSON.stringify(st) })).ok; } catch (e) {}
+  }
   const li = t => h("li", null, t);
-  const ok = await dialogBox({ icon: ico("bell", 30), title: "Erinnerung auf dem iPhone",
-    text: [ "Auf dem iPhone kommen Erinnerungen nur an, wenn die App auf dem Home-Bildschirm liegt:",
+  const share = IOS_NOT_SAFARI ? "Auf das Teilen-Symbol tippen (Quadrat mit Pfeil, oben rechts oder im Menü)" : "Unten in Safari auf das Teilen-Symbol tippen (Quadrat mit Pfeil nach oben)";
+  const ok = await dialogBox({ icon: ico(install ? "addhome" : "bell", 30), title: install ? "So kommt die App aufs iPhone" : "Erinnerung auf dem iPhone",
+    text: [ install ? "Dann startest du Pričaj srpski wie jede andere App – mit eigenem Symbol und ohne Browser-Leiste:" : "Auf dem iPhone kommen Erinnerungen nur an, wenn die App auf dem Home-Bildschirm liegt:",
       h("ol", { class: "dlg-steps" },
-        li("Unten in Safari auf das Teilen-Symbol tippen (Quadrat mit Pfeil) → „Zum Home-Bildschirm“."),
-        li("Die App über das neue Symbol öffnen."),
-        li(h("span", null, "Einmal deinen Code eingeben: ", h("b", null, S.code), ready ? " – dein Fortschritt wird übernommen." : "")),
-        li("Erinnerung einschalten – die App fragt dich danach.")),
-      ready ? "Das klappt in den nächsten 2 Stunden. Danach bitte nur noch das Symbol auf dem Home-Bildschirm benutzen." : "Hinweis: Gerade keine Verbindung zum Server – dein Fortschritt kann diesmal nicht mitgenommen werden." ],
-    ok: "Code kopieren", cancel: "Schließen" });
-  if (ok) try { await navigator.clipboard.writeText(S.code); } catch (e) {}
+        li(share + "."),
+        li("Etwas nach unten wischen und „Zum Home-Bildschirm“ wählen, dann oben rechts „Hinzufügen“."),
+        li("Die App ab jetzt über das neue Symbol öffnen."),
+        S.code ? li(h("span", null, "Einmal deinen Code eingeben: ", h("b", null, S.code), ready ? " – dein Fortschritt wird übernommen." : "")) : null,
+        install ? null : li("Erinnerung einschalten – die App fragt dich danach.")),
+      !S.code ? "" : ready ? "Das klappt in den nächsten 2 Stunden. Danach bitte nur noch das Symbol auf dem Home-Bildschirm benutzen." : "Hinweis: Gerade keine Verbindung zum Server – dein Fortschritt kann diesmal nicht mitgenommen werden." ],
+    ok: S.code ? "Code kopieren" : "Verstanden", cancel: S.code ? "Schließen" : null });
+  if (ok && S.code) try { await navigator.clipboard.writeText(S.code); toast("Code kopiert"); } catch (e) {}
+}
+
+// ---------- Als App auf den Home-Bildschirm (iPhone: Anleitung, Android: Chrome-Installation) ----------
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+const IS_STANDALONE = () => navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+let installEvt = null;   // Android/Chrome: eigene Installations-Abfrage, sobald der Browser sie anbietet
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
+window.addEventListener("appinstalled", () => { installEvt = null; S.homeDone = true; save(); });
+const homeNeeded = () => !NATIVE && !IS_STANDALONE() && !S.homeDone && (IS_IOS || IS_ANDROID);
+async function homeInstall() {
+  if (IS_IOS) return homeGuide(true);
+  if (installEvt) {
+    const e = installEvt; installEvt = null;
+    try { e.prompt(); const c = await e.userChoice; if (c && c.outcome === "accepted") { S.homeDone = true; save(); } return; } catch (err) {}
+  }
+  const li = t => h("li", null, t);
+  await dialogBox({ icon: ico("addhome", 30), title: "So kommt die App auf dein Handy",
+    text: [ "Dann startest du Pričaj srpski wie jede andere App – mit eigenem Symbol. Dein Fortschritt bleibt erhalten.",
+      h("ol", { class: "dlg-steps" },
+        li("In Chrome oben rechts auf die drei Punkte ⋮ tippen."),
+        li("„App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen."),
+        li("Mit „Installieren“ bzw. „Hinzufügen“ bestätigen – fertig.")),
+      "Andere Browser (z. B. Samsung Internet) haben den Punkt ebenfalls im Menü." ], ok: "Verstanden" });
+}
+// Beim Start fragen (nur im Handy-Browser). „Später“ = in 3 Tagen nochmal, höchstens 3-mal.
+function homeOffer() {
+  if (!homeNeeded() || (S.homeAsks || 0) >= 3 || Date.now() < (S.homeLater || 0)) return false;
+  S.homeAsks = (S.homeAsks || 0) + 1; S.homeLater = Date.now() + 3 * 864e5; save();
+  setTimeout(async () => {
+    const ok = await dialogBox({ icon: ico("addhome", 30), title: "Als App auf den Home-Bildschirm?",
+      text: "Leg dir Pričaj srpski als Symbol auf den Home-Bildschirm. Dann startest du sie mit einem Tipp wie eine richtige App – ohne Browser und ohne Link suchen.",
+      ok: IS_ANDROID && installEvt ? "Installieren" : "Zeig mir wie", cancel: "Später" });
+    if (ok) homeInstall();
+  }, 900);
+  return true;
 }
 // Einmalig nach einer geschafften Lektion anbieten
 function pushOffer() {
@@ -760,7 +800,7 @@ function viewHome() {
     if (PUSH_OK && !S.push) setTimeout(async () => {
       if (await dialogBox({ icon: ico("bell", 30), title: "Fortschritt übernommen", text: "Willkommen auf dem Home-Bildschirm! Soll ich dich jetzt jeden Abend um 18 Uhr erinnern, wenn du noch nicht geübt hast?", ok: "Ja, Erinnerung einschalten", cancel: "Später" })) pushEnable();
     }, 600);
-  }
+  } else homeOffer();
   wrap.append(h("header", { class: "hero2" },
     h("img", { class: "hero-img", src: "images/belgrad-hero-800.jpg", srcset: "images/belgrad-hero-800.jpg 800w, images/belgrad-hero.jpg 1400w", sizes: "(max-width: 640px) 100vw, 640px", alt: "Belgrad: Festung Kalemegdan mit Pobednik, Hram Svetog Save, Beograđanka und die Sava", width: "1400", height: "925" }),
     h("button", { class: "gear", onclick: () => go("#/settings"), "aria-label": "Einstellungen" }, ico("gear", 22)),
@@ -1247,6 +1287,12 @@ function viewFree() {
 }
 
 // ---------- Einstellungen ----------
+function homeCard() {
+  if (!homeNeeded()) return null;
+  return h("div", { class: "card" }, h("b", null, "Als App auf dem Home-Bildschirm"),
+    h("p", { class: "small" }, "Mit eigenem Symbol startest du Pričaj srpski wie jede andere App – ohne Browser und ohne Link."),
+    h("div", { class: "row" }, h("button", { class: "pill", onclick: () => homeInstall() }, ico("addhome", 18), IS_ANDROID && installEvt ? "Jetzt installieren" : "So geht's")));
+}
 function pushCard() {
   if (NATIVE || !BETA_URL || !S.code) return null;
   const card = h("div", { class: "card" }, h("b", null, "Tägliche Erinnerung um 18 Uhr"));
@@ -1286,6 +1332,7 @@ function viewSettings() {
     h("div", { class: "card" },
       h("label", { class: "radio" }, h("input", { type: "checkbox", checked: S.laut ? "" : null, onchange: e => { S.laut = e.target.checked; save(); } }), "Aussprachehilfe in deutscher Lautschrift")),
     h("div", { class: "card" }, h("b", null, "Spracherkennung"), h("p", { class: "small" }, canListen ? "Verfügbar (braucht Internet)." : "Nicht verfügbar in diesem Browser.")),
+    homeCard(),
     pushCard(),
     h("div", { class: "card" }, h("b", null, "Extras"), h("p", { class: "small" }, "Sprich einen Satz auf Serbisch oder Deutsch – die App zeigt dir die Übersetzung."), h("div", { class: "row" }, h("button", { class: "pill", onclick: () => go("#/free") }, "🎙️ Übersetzer öffnen"))),
     h("div", { class: "card" }, h("b", null, "Rechtliches"),
